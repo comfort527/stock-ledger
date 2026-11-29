@@ -13,7 +13,8 @@
 ## 專案結構
 
 ```
-index.html               整個網頁（單一檔案，HTML＋CSS＋JS；內建資料一行一筆，約 6,900 行、420 KB）
+index.html               整個網頁（HTML＋CSS＋JS，約 5,500 行、460 KB）
+seed.js                  內建歷史資料（ETF 買賣與配息、個股交易、質押借款等，一行一筆，約 130 KB）；只有需要時才由 index.html 載入
 worker/price-worker.js   Cloudflare Worker：即時股價、日 K 線、雲端同步（KV）、Telegram 進場訊號通知（定時觸發）
 README.md                給一般人看的簡介
 .nojekyll                GitHub Pages 設定
@@ -55,13 +56,15 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 
 ### 內建資料（seed）與版本號
 
-使用者給的歷史資料寫在 `index.html` 裡的常數，第一次打開或版本號升級時補進瀏覽器資料，**不會覆蓋使用者自己改過的紀錄**：
+使用者給的歷史資料寫在 **`seed.js`** 裡的常數（2026/11 從 index.html 搬出來，為了縮小平常要下載的網頁），第一次打開或版本號升級時補進瀏覽器資料，**不會覆蓋使用者自己改過的紀錄**。
+
+**seed.js 怎麼載入**：版本號集中在 `index.html` 主程式前一小段的 `SEED_VERS`（`txSeedVer`、`divSeedVer`、`stockTradesVer`、`fundSeedVer`、`loanSeedVer`、`repaySeedVer`、`poolSeedVer`；程式裡的 `TX_SEED_VER` 等都從它取）。那一段先讀 localStorage：沒有資料、讀不出來、沒有 `divs`／`loans` 陣列、買進和配息都空、或任一個版本號比 `SEED_VERS` 小，才用 `document.write` 載入 `seed.js?v=版本號`（在主程式之前執行，`load()` 照舊同步處理）；平常打開網頁不載。seed.js 把資料放在 `window.LEDGER_SEED`，主程式 `useSeed()` 取出（沒載時是空陣列）。按「還原成初始資料」時用 `ensureSeed()` 臨時下載。**seed.js 該載卻沒載到**（離線）時 `keepVers` 讓 `save()` 沿用原本的版本號，下次打開再補，不會把沒補的內建資料當成已補。`save()` 寫入的版本欄位順序固定（`savedVers()`），因為雲端同步用存檔文字比對有沒有修改。
 
 | 常數 | 內容 | 版本號 |
 |---|---|---|
 | `TX_SEEDS`／`SEED_xxxx` | 各檔 ETF 買賣 | `TX_SEED_VER`（新增一檔就 +1，只補「還沒有紀錄的那檔」） |
 | `DIV_SEEDS`／`DIV_SEED_xxxx` | 各檔 ETF 配息 | `DIV_SEED_VER` |
-| `STOCK_TRADES`、`STOCK_TRADES2`、`STOCK_DIVS` | 個股當沖／短線交易與配息 | `STOCK_TRADES_VER`（逐筆比對日期＋代號＋股數＋金額，已有就不重複加） |
+| `STOCK_TRADES`、`STOCK_TRADES2`（seed.js 裡合併成 `STOCK_TRADES` 交出）、`STOCK_DIVS` | 個股當沖／短線交易與配息 | `STOCK_TRADES_VER`（逐筆比對日期＋代號＋股數＋金額，已有就不重複加） |
 | `FUND_SEED` | 資金來源標記（質押借款／質押配息再投入） | `FUND_SEED_VER`（只補在沒有標記的買進上；新裝置第一次打開、按「還原」也會由 `addFundSeed()` 補上） |
 | `LOAN_SEED`、`REPAY_SEED`、`POOL_SEED` | 質押借款、還款、群益擔保品 | 各自的 `_VER` |
 
@@ -73,7 +76,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 ```
 借款（`LOAN_SEED`）、還款、擔保品、信貸仍是一般物件寫法。
 
-**要新增歷史資料時：照上面的格式加一行到對應常數並把版本號 +1。** 一次性的資料修正寫在 `load()` 裡（搜尋 `fixed = true`）。
+**要新增歷史資料時：照上面的格式在 `seed.js` 對應常數加一行，並把 `index.html` 裡 `SEED_VERS` 對應的版本號 +1**（新增一檔 ETF 要同時加進 seed.js 最下面的 `TX_SEEDS`／`DIV_SEEDS`）。 一次性的資料修正寫在 `load()` 裡（搜尋 `fixed = true`）。
 
 ## 畫面
 
@@ -119,6 +122,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 - 測試方式：用 Playwright 開 `index.html`（`file://`），分別用 1280 和 390 寬度檢查：沒有 `pageerror`、`document.documentElement.scrollWidth` 等於視窗寬度、關鍵文字正確。測試腳本和截圖放在暫存資料夾，**不要放進 repo**。
 - 股價、K 線、同步、Telegram 通知都經過 Worker。修改 `worker/price-worker.js` 後，要請使用者把整份程式貼到 Cloudflare 的 `stock-price` → Edit code → Deploy（KV 綁定變數名稱是 `LEDGER`）。
 - 改完：commit（訊息用繁體中文說明改了什麼）→ `git push origin main`。
+- 測試內建資料載入：全新（會載 seed.js）、已有目前版本的資料（**不能**有 seed.js 的請求）、版本號調小（會載並補上）、擋掉 seed.js（版本號不能被改成最新）、按「還原」、資料損壞。
 
 ## 已知待辦／注意事項
 
