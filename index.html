@@ -1306,6 +1306,8 @@ let storageOk = true;
 // 存檔時記下的內建資料版本（順序固定，同步用存檔文字比對有沒有改過）；seed.js 該載卻沒載到（例如離線）時
 // 沿用原本的版本號，下次打開才會再補，不會把「還沒補上的內建資料」當成已補
 let keepVers = null;
+// 沒有可用的資料（新裝置、資料壞掉或空白）而 seed.js 又沒載到：先不存檔（免得存下空帳本、之後只補一部分），等下載成功再載入
+let seedWait = false;
 const savedVers = () => window.LEDGER_SEED || !keepVers ? {txSeedVer: TX_SEED_VER, fundSeedVer: FUND_SEED_VER, stockTradesVer: STOCK_TRADES_VER, divSeedVer: DIV_SEED_VER, loanSeedVer: LOAN_SEED_VER, repaySeedVer: REPAY_SEED_VER, poolSeedVer: POOL_SEED_VER} : keepVers;
 // 個股交易：每筆拆成一買一賣，已經有一模一樣的紀錄就不重複加
 function addStockTrades() {
@@ -1343,7 +1345,14 @@ function load() {
   let ok = true;
   try {
     const raw = localStorage.getItem(KEY);
-    if (!window.LEDGER_SEED) keepVers = Object.fromEntries(Object.keys(savedVers()).map(k => [k, 0]));
+    seedWait = false;
+    if (!window.LEDGER_SEED) {
+      keepVers = Object.fromEntries(Object.keys(savedVers()).map(k => [k, 0]));
+      let d = null; try { d = JSON.parse(raw); } catch (e) {}
+      if (!d || !Array.isArray(d.divs) || !Array.isArray(d.loans) || (!(d.txs || []).length && !d.divs.length)) {
+        seedWait = true; txs = []; divs = []; loans = []; repays = []; pools = {}; storageOk = true; bustCalc(); return;
+      }
+    }
     if (raw) {
       const data = JSON.parse(raw);
       if (keepVers) for (const k in keepVers) keepVers[k] = data[k] || 0;
@@ -1423,6 +1432,7 @@ function renderStorageMsg() {
 }
 function save() {
   bustCalc();
+  if (seedWait) { toast('內建資料還沒下載完成，請連上網路，載入後再修改', 'danger'); return false; }
   if (typeof renderRemind === 'function' && typeof view !== 'undefined') setTimeout(() => { try { renderRemind(); } catch (e) {} }, 0);
   if (lsSet(KEY, JSON.stringify({...dataExtra, version: 3, ...savedVers(), txs, divs, loans, repays, pools, savings, creditPaid}))) {
     // 存檔後通知同步／Telegram／秘書；load() 開頁時就可能存檔，那時後面的設定變數還沒宣告（memCfg 等），
@@ -5441,6 +5451,14 @@ setInterval(() => { if (applyDueRepays()) { save(); renderRemind(); if (view ===
 // ===== 啟動 =====
 const startupHashClean = !syncMeta || strHash(lsGet(KEY) || '') === syncMeta.lastHash;   // 載入前這台有沒有未同步的修改
 load();
+// 內建資料沒下載到：每 15 秒（或網路恢復時）再試，成功就重新載入並重畫
+function seedRetry() {
+  if (!seedWait) return;
+  toast('內建資料下載失敗，連上網路後會自動載入', 'danger');
+  ensureSeed().then(() => { load(); showView(location.hash.slice(1)); refreshQuotes(); loadSignalBars(); toast('內建資料已載入'); })
+    .catch(() => { clearTimeout(seedRetry.t); seedRetry.t = setTimeout(seedRetry, 15000); });
+}
+addEventListener('online', seedRetry);
 setPasteType('tx'); resetForm(); resetDivForm(); showAddType('tx');
 $('#themeBtn').innerHTML = `<i class="ti ti-${document.documentElement.getAttribute('data-bs-theme') === 'dark' ? 'sun' : 'moon'}"></i>`;
 showView(location.hash.slice(1));   // showView 會畫投資總覽（不用先 renderAll 再畫一次）
@@ -5452,6 +5470,7 @@ startQuotes();
 loadSignalBars();
 tgPushSoon();
 applyPrivacy();
+seedRetry();
 
 // ===== 秘書：把帳本摘要與明細傳給「秘書」網站，讓那邊的 Claude 能回答股票問題（那邊只能查，不能改） =====
 // 設定存在 stockLedger.memory：{url, token, savings, linked, at, err}。

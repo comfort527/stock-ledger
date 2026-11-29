@@ -58,7 +58,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 
 使用者給的歷史資料寫在 **`seed.js`** 裡的常數（2026/11 從 index.html 搬出來，為了縮小平常要下載的網頁），第一次打開或版本號升級時補進瀏覽器資料，**不會覆蓋使用者自己改過的紀錄**。
 
-**seed.js 怎麼載入**：版本號集中在 `index.html` 主程式前一小段的 `SEED_VERS`（`txSeedVer`、`divSeedVer`、`stockTradesVer`、`fundSeedVer`、`loanSeedVer`、`repaySeedVer`、`poolSeedVer`；程式裡的 `TX_SEED_VER` 等都從它取）。那一段先讀 localStorage：沒有資料、讀不出來、沒有 `divs`／`loans` 陣列、買進和配息都空、或任一個版本號比 `SEED_VERS` 小，才用 `document.write` 載入 `seed.js?v=版本號`（在主程式之前執行，`load()` 照舊同步處理）；平常打開網頁不載。seed.js 把資料放在 `window.LEDGER_SEED`，主程式 `useSeed()` 取出（沒載時是空陣列）。按「還原成初始資料」時用 `ensureSeed()` 臨時下載。**seed.js 該載卻沒載到**（離線）時 `keepVers` 讓 `save()` 沿用原本的版本號，下次打開再補，不會把沒補的內建資料當成已補。`save()` 寫入的版本欄位順序固定（`savedVers()`），因為雲端同步用存檔文字比對有沒有修改。
+**seed.js 怎麼載入**：版本號集中在 `index.html` 主程式前一小段的 `SEED_VERS`（`txSeedVer`、`divSeedVer`、`stockTradesVer`、`fundSeedVer`、`loanSeedVer`、`repaySeedVer`、`poolSeedVer`；程式裡的 `TX_SEED_VER` 等都從它取）。那一段先讀 localStorage：沒有資料、讀不出來、沒有 `divs`／`loans` 陣列、買進和配息都空、或任一個版本號比 `SEED_VERS` 小，才用 `document.write` 載入 `seed.js?v=版本號`（在主程式之前執行，`load()` 照舊同步處理）；平常打開網頁不載。seed.js 把資料放在 `window.LEDGER_SEED`，主程式 `useSeed()` 取出（沒載時是空陣列）。按「還原成初始資料」時用 `ensureSeed()` 臨時下載。**seed.js 該載卻沒載到**（離線）時 `keepVers` 讓 `save()` 沿用原本的版本號，下次打開再補，不會把沒補的內建資料當成已補。**沒有可用的資料（新裝置、資料壞掉、買進配息都空、缺 `divs`／`loans`）而 seed.js 又沒載到**時 `seedWait`：`load()` 先給空帳本、`save()` 一律不存（跳提示），`seedRetry()` 每 15 秒或 `online` 事件再試，成功就 `load()`＋`showView()`＋重抓股價與日 K（以前若存下空帳本，下次只會補 00878 以外的部分）。`save()` 寫入的版本欄位順序固定（`savedVers()`），因為雲端同步用存檔文字比對有沒有修改。以後 `SEED_VERS` 升版時，網頁開著從雲端拉到的舊版本資料要等下次打開網頁才補內建資料。
 
 | 常數 | 內容 | 版本號 |
 |---|---|---|
@@ -122,7 +122,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 - 測試方式：用 Playwright 開 `index.html`（`file://`），分別用 1280 和 390 寬度檢查：沒有 `pageerror`、`document.documentElement.scrollWidth` 等於視窗寬度、關鍵文字正確。測試腳本和截圖放在暫存資料夾，**不要放進 repo**。
 - 股價、K 線、同步、Telegram 通知都經過 Worker。修改 `worker/price-worker.js` 後，要請使用者把整份程式貼到 Cloudflare 的 `stock-price` → Edit code → Deploy（KV 綁定變數名稱是 `LEDGER`）。
 - 改完：commit（訊息用繁體中文說明改了什麼）→ `git push origin main`。
-- 測試內建資料載入：全新（會載 seed.js）、已有目前版本的資料（**不能**有 seed.js 的請求）、版本號調小（會載並補上）、擋掉 seed.js（版本號不能被改成最新）、按「還原」、資料損壞。
+- 測試內建資料載入：全新（會載 seed.js）、已有目前版本的資料（**不能**有 seed.js 的請求）、版本號調小（會載並補上）、擋掉 seed.js（版本號不能被改成最新）、新裝置第一次打開就擋掉 seed.js 再放行（不能存下空帳本，放行後要自動補齊 4,763 筆買賣、含 00878）、按「還原」、資料損壞。
 
 ## 已知待辦／注意事項
 
