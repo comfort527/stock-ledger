@@ -518,10 +518,10 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
   .page-title .name{flex-basis:100%;margin-left:0;font-size:.875rem}
 }
 /* 獲利淨值四格（只在手機顯示） */
-.as-tiles{display:none;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
-.as-tile{border:1px solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary);border-radius:14px;padding:8px 12px;min-width:0}
-.as-tile .k{font-size:13px;color:var(--tblr-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.as-tile .v{font-size:1.25rem;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.as-tiles{display:none;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:6px}
+.as-tile{border:1px solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary);border-radius:12px;padding:5px 4px;min-width:0;text-align:center}
+.as-tile .k{font-size:12px;color:var(--tblr-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-tile .v{font-size:clamp(.78rem,3.5vw,1rem);letter-spacing:-.2px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .as-tile .v b{font-weight:700}
 /* 手機首頁（2026/12 使用者要求）：獲利淨值變化圖移到「今天持股市值變動」正下方；摘要只留獲利淨值、本週首末差、自高點跌落、創新高（.as-x 與說明藏起來） */
 @media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
@@ -2938,13 +2938,13 @@ function renderAssetChart() {
   let highLowHtml = '';
   // 手機用的四個圓角小方格：只放數值（2026/12 使用者要求）
   const tile = (k, v) => `<div class="as-tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  const tiles = [tile(`${latest.date.slice(5).replace('-', '/')} 獲利淨值`, `<span class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</span>`),
-    tile('本週首末差', change != null ? `<span class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</span>` : '—')];
+  const tiles = [tile('獲利淨值', `<span class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</span>`),
+    tile('本週差', change != null ? `<span class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</span>` : '—')];
   if (peak.value > 0) {
     const dd = latest.value / peak.value - 1;
-    tiles.push(tile('自高點跌落', dd < 0 ? pctTxt2(dd) : '<b>0%</b>'));
+    tiles.push(tile('高點跌落', dd < 0 ? pctTxt2(dd) : '<b>0%</b>'));
     if (prevPeak && prevPeak.value > 0 && latest.value >= prevPeak.value) tiles.push(tile('創新高', pctTxt2(latest.value / prevPeak.value - 1)));
-    else if (latest.value > 0) tiles.push(tile('再漲幾 % 創新高', pctTxt2(peak.value / latest.value - 1)));
+    else if (latest.value > 0) tiles.push(tile('差新高', pctTxt2(peak.value / latest.value - 1)));
   }
   $('#assetsTiles').innerHTML = tiles.join('');
   if (peak.value > 0) {
