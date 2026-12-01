@@ -2968,7 +2968,11 @@ function renderAssetChart() {
     tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'cross'}, formatter: ps => {
       if (!ps.length) return ''; const w = weeks[ps[0].dataIndex];
       if (w.missing.length) return `${w.key} 這一週缺少股價，無法計算`;
-      return `<div>${w.key.replace(/-/g, '/')} 當週${w.key === nowWeek && progressing ? '（進行中）' : ''}<br>${w.first.replace(/-/g, '/')}～${w.last.replace(/-/g, '/')}</div>` + tipRow('', '獲利淨值・週初', profitMoney(w.open)) + tipRow('', '獲利淨值・週末／最新', profitMoney(w.close)) + tipRow('', '獲利淨值・週高', profitMoney(w.high)) + tipRow('', '獲利淨值・週低', profitMoney(w.low)) + tipRow('', '投資部位（ETF 市值＋個股獲利）', fmt(w.lastValue.gross)) + tipRow('', 'ETF 已實現＋配息', profitMoney(w.lastValue.etfRealized + w.lastValue.etfDiv)) + tipRow('', '借款餘額', fmt(w.lastValue.debt)) + tipRow('', '扣除借款後淨值', fmt(w.debtClose));
+      // 提示框只留週次、日期、最高、最低（2026/12 使用者嫌太多）；週次用 ISO 週（星期一開頭、含 1/4 的那週是第 1 週）
+      const d0 = new Date(w.key + 'T00:00:00'); d0.setDate(d0.getDate() + 3);
+      const y = d0.getFullYear(), j4 = new Date(y, 0, 4); j4.setDate(4 + 3 - (j4.getDay() + 6) % 7);   // d0＝這週星期四；j4＝第 1 週的星期四
+      const wk = 1 + Math.round((d0 - j4) / 864e5 / 7);
+      return `<div><b>${y} 第 ${wk} 週</b>${w.key === nowWeek && progressing ? '（進行中）' : ''}<br>${w.first.slice(5).replace('-', '/')}～${w.last.slice(5).replace('-', '/')}</div>` + tipRow('', '最高', profitMoney(w.high)) + tipRow('', '最低', profitMoney(w.low));
     }},
     xAxis: {type: 'category', data: weeks.map(w => w.key), axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, hideOverlap: true, formatter: d => d.slice(5).replace('-', '/')}},
     yAxis: {type: 'value', position: 'left', scale: true, axisLabel: {color: c.muted, formatter: axisMoney}, splitLine: {lineStyle: {color: c.border}}},
