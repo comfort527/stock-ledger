@@ -517,6 +517,12 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
   .page-title{flex-wrap:wrap}
   .page-title .name{flex-basis:100%;margin-left:0;font-size:.875rem}
 }
+/* 手機首頁（2026/12 使用者要求）：獲利淨值變化圖移到「今天持股市值變動」正下方；摘要只留獲利淨值、本週首末差、自高點跌落、創新高（.as-x 與說明藏起來） */
+@media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
+  #homeWrap{display:flex;flex-direction:column}
+  #homeWrap>#remindBanner{order:0}#homeWrap>#todayCard{order:1}#homeWrap>#assetsCard{order:2;margin-top:0!important;margin-bottom:.75rem}#homeWrap>#riskCard{order:3}#homeWrap>#secCards{order:4}
+  #assetsSummary .as-x,#assetsHelp{display:none!important}
+}
 /* ===== 森林小徑配色（2026/12 使用者選定，宮崎駿風格：苔綠主色、羊皮紙底、陶土紅＝賺、青綠＝賠；圖表線維持河水藍與琥珀）=====
    用 :root[data-bs-theme=…] 提高優先度蓋過 Tabler 與前面的預設色；背景是樹葉縫隙透下來的光（深色＝螢火蟲） */
 :root[data-bs-theme="light"]{--tblr-primary:#4c7a45;--tblr-primary-rgb:76,122,69;--tblr-link-color:#4c7a45;--tblr-link-color-rgb:76,122,69;
@@ -2928,7 +2934,7 @@ function renderAssetChart() {
     if (prevPeak && prevPeak.value > 0 && latest.value >= prevPeak.value) highLowHtml += `<span>創新高 ${pctTxt2(latest.value / prevPeak.value - 1)}<span class="text-secondary">（前高 ${wan1(prevPeak.value)}）</span></span>`;
     else if (latest.value > 0) highLowHtml += `<span>再漲 ${pctTxt2(peak.value / latest.value - 1)} 創新高</span>`;
   }
-  $('#assetsSummary').innerHTML = `<span>${latest.date.replace(/-/g, '/')} 獲利淨值 <b class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</b></span><span>扣除借款後淨值 <b>${wan1(latest.afterDebt)}</b></span><span>投資部位（ETF 市值＋個股獲利） <b>${wan1(latest.gross)}</b></span><span>借款餘額 <b>${wan1(latest.debt)}</b></span>${change != null ? `<span>本週獲利淨值首末差 <b class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</b></span>` : ''}${current && progressing ? '<span class="badge bg-orange-lt">本週進行中</span>' : ''}` + highLowHtml;
+  $('#assetsSummary').innerHTML = `<span>${latest.date.replace(/-/g, '/')} 獲利淨值 <b class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</b></span><span class="as-x">扣除借款後淨值 <b>${wan1(latest.afterDebt)}</b></span><span class="as-x">投資部位（ETF 市值＋個股獲利） <b>${wan1(latest.gross)}</b></span><span class="as-x">借款餘額 <b>${wan1(latest.debt)}</b></span>${change != null ? `<span>本週獲利淨值首末差 <b class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</b></span>` : ''}${current && progressing ? '<span class="badge bg-orange-lt as-x">本週進行中</span>' : ''}` + highLowHtml;
   $('#assetsAudit').hidden = false;
   $('#assetsBreakdown').innerHTML = `<div class="text-secondary mb-1">${latest.date.replace(/-/g, '/')}・所有累計金額均從第一筆紀錄算到此日</div>` +
     [['ETF 目前市值', latest.market], ['＋個股累積已實現損益', latest.stockTrade], ['＋個股已入帳配息', latest.stockDiv], ['＝投資部位（ETF 市值＋個股獲利）', latest.gross, 1],
