@@ -2972,7 +2972,7 @@ function renderAssetChart() {
       const d0 = new Date(w.key + 'T00:00:00'); d0.setDate(d0.getDate() + 3);
       const y = d0.getFullYear(), j4 = new Date(y, 0, 4); j4.setDate(4 + 3 - (j4.getDay() + 6) % 7);   // d0＝這週星期四；j4＝第 1 週的星期四
       const wk = 1 + Math.round((d0 - j4) / 864e5 / 7);
-      return `<div><b>${y} 第 ${wk} 週</b>${w.key === nowWeek && progressing ? '（進行中）' : ''}<br>${w.first.slice(5).replace('-', '/')}～${w.last.slice(5).replace('-', '/')}</div>` + tipRow('', '最高', profitMoney(w.high)) + tipRow('', '最低', profitMoney(w.low));
+      return `<div><b>${y} 第 ${wk} 週</b>${w.key === nowWeek && progressing ? '（進行中）' : ''}<br>${w.first.slice(5).replace('-', '/')}～${w.last.slice(5).replace('-', '/')}</div>` + `<div style="white-space:nowrap">高 <b>${profitMoney(w.high)}</b>　低 <b>${profitMoney(w.low)}</b></div>`;   // 高低同一排（2026/12 使用者要求）
     }},
     xAxis: {type: 'category', data: weeks.map(w => w.key), axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, hideOverlap: true, formatter: d => d.slice(5).replace('-', '/')}},
     yAxis: {type: 'value', position: 'left', scale: true, axisLabel: {color: c.muted, formatter: axisMoney}, splitLine: {lineStyle: {color: c.border}}},
