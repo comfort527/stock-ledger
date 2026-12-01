@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>我的股票帳本</title>
-<!-- 圖示（深藍底金幣階梯＋發光上升箭頭）。換圖時把 ?v= 的版本號改掉，瀏覽器才會抓新圖；manifest.webmanifest、manifest-app.webmanifest 裡的也要一起改 -->
-<link rel="icon" href="icon.svg?v=20261115b" type="image/svg+xml">
-<link rel="icon" href="favicon-32.png?v=20261115b" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261115b">
-<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png?v=20261115b">
-<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png?v=20261115b">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261115b">
-<link rel="manifest" href="manifest.webmanifest?v=20261115b">
+<!-- 圖示（2026/12 森林手繪版：森林光束＋金幣階梯＋上升箭頭，AI 手繪）。換圖時把 ?v= 的版本號改掉，瀏覽器才會抓新圖；manifest.webmanifest、manifest-app.webmanifest 裡的也要一起改 -->
+<link rel="icon" href="icon.svg?v=20261201a" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png?v=20261201a" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=20261201a">
+<link rel="apple-touch-icon" sizes="152x152" href="apple-touch-icon-152.png?v=20261201a">
+<link rel="apple-touch-icon" sizes="167x167" href="apple-touch-icon-167.png?v=20261201a">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=20261201a">
+<link rel="manifest" href="manifest.webmanifest?v=20261201a">
 <script>
   // 電腦版改用 manifest-app.webmanifest（display: standalone），Chrome／Edge 才能「安裝成 App」（自己的視窗與桌面圖示）；
   // 手機、平板維持 manifest.webmanifest（display: browser），iPhone 主畫面圖示才不會另開一份資料
@@ -19,7 +19,7 @@
     try {
       var ua = navigator.userAgent, d = navigator.userAgentData;
       var mob = /Android|iPhone|iPad|iPod|Mobile/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) || (d && d.mobile);
-      if (!mob) { var l = document.querySelector('link[rel=manifest]'); if (l) l.href = 'manifest-app.webmanifest?v=20261115b'; }
+      if (!mob) { var l = document.querySelector('link[rel=manifest]'); if (l) l.href = 'manifest-app.webmanifest?v=20261201a'; }
       window.appDesk = !mob;
       // 安裝提示要一開頁就接住，不然會錯過（設定頁的「安裝 App」鈕用）
       addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); window.appBip = e; if (window.renderAppInstall) renderAppInstall(); });
@@ -27,7 +27,7 @@
   })();
 </script>
 <meta name="apple-mobile-web-app-title" content="股票帳本">
-<meta name="theme-color" content="#1e2c80">
+<meta name="theme-color" content="#4c7a45">
 <script>
   // 先套用主題，避免閃爍
   (function () {
@@ -517,6 +517,132 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
   .page-title{flex-wrap:wrap}
   .page-title .name{flex-basis:100%;margin-left:0;font-size:.875rem}
 }
+/* ===== 森林小徑配色（2026/12 使用者選定，宮崎駿風格：苔綠主色、羊皮紙底、陶土紅＝賺、青綠＝賠；圖表線維持河水藍與琥珀）=====
+   用 :root[data-bs-theme=…] 提高優先度蓋過 Tabler 與前面的預設色；背景是樹葉縫隙透下來的光（深色＝螢火蟲） */
+:root[data-bs-theme="light"]{--tblr-primary:#4c7a45;--tblr-primary-rgb:76,122,69;--tblr-link-color:#4c7a45;--tblr-link-color-rgb:76,122,69;
+ --tblr-body-bg:#f2ede0;--tblr-body-bg-rgb:242,237,224;--tblr-bg-surface:#fffcf2;--tblr-bg-surface-secondary:#f4efe2;--tblr-bg-surface-tertiary:#f4efe2;
+ --tblr-body-color:#352f25;--tblr-body-color-rgb:53,47,37;--tblr-secondary:#6d6455;--tblr-secondary-color:#6d6455;--tblr-border-color:#e2d9c6;--tblr-border-color-translucent:#e2d9c6;
+ --tw-up:#c4513a;--tw-down:#2f8a74;--series-1:#3b77a8;--series-2:#c88b37;--tblr-blue:#3b77a8;--tblr-orange:#c88b37;--tblr-red:#c4513a;--tblr-green:#2f8a74}
+:root[data-bs-theme="light"] body{background:radial-gradient(28% 120px at 20% 40px,rgba(255,236,170,.55),transparent 70%),radial-gradient(22% 100px at 75% 160px,rgba(255,236,170,.45),transparent 70%),radial-gradient(30% 140px at 45% 380px,rgba(201,224,170,.45),transparent 70%),linear-gradient(180deg,#dfe8cf 0,#ece9d8 300px,#f2ede0 700px);background-repeat:no-repeat;background-color:#ebe5d3}
+:root[data-bs-theme="light"]{--tblr-blue-rgb:59,119,168;--tblr-orange-rgb:200,139,55;--tblr-red-rgb:196,81,58;--tblr-green-rgb:47,138,116;--tblr-primary-lt:color-mix(in srgb,#4c7a45 12%,transparent)}
+:root[data-bs-theme="light"] .bg-blue-lt,:root[data-bs-theme="light"] .bg-primary-lt{background:color-mix(in srgb,#4c7a45 13%,transparent)!important;color:#4c7a45!important}
+:root[data-bs-theme="light"] .bg-orange-lt{background:color-mix(in srgb,#c88b37 16%,transparent)!important;color:#c88b37!important}
+:root[data-bs-theme="light"] .bg-green-lt{background:color-mix(in srgb,#2f8a74 14%,transparent)!important;color:#2f8a74!important}
+:root[data-bs-theme="light"] .text-primary{color:#4c7a45!important}
+:root[data-bs-theme="light"] .card{box-shadow:0 2px 14px rgba(53,47,37,.07)}
+:root[data-bs-theme="light"] .card,:root[data-bs-theme="light"] .today-card,:root[data-bs-theme="light"] .risk-tile{background:var(--tblr-bg-surface);border-color:var(--tblr-border-color)}
+:root[data-bs-theme="light"] .btn-primary{--tblr-btn-bg:#4c7a45;--tblr-btn-border-color:#4c7a45;--tblr-btn-hover-bg:#4c7a45;background:#4c7a45;border-color:#4c7a45}
+:root[data-bs-theme="light"] header.navbar{background:linear-gradient(135deg,rgba(255,252,242,.78),rgba(255,252,242,.5))}
+@media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
+:root[data-bs-theme="light"] .today-card.day-up{background:linear-gradient(135deg,#c4513a 0%,#de8a3e 100%)}
+:root[data-bs-theme="light"] .today-card.day-down{background:linear-gradient(135deg,#2f8a74 0%,#5fae8a 100%)}}
+:root[data-bs-theme="light"] #sideNav{background:rgba(255,252,242,.7)}
+:root[data-bs-theme="dark"]{--tblr-primary:#93c483;--tblr-primary-rgb:147,196,131;--tblr-link-color:#93c483;--tblr-link-color-rgb:147,196,131;
+ --tblr-body-bg:#151c16;--tblr-body-bg-rgb:21,28,22;--tblr-bg-surface:#1e2920;--tblr-bg-surface-secondary:#26342a;--tblr-bg-surface-tertiary:#26342a;
+ --tblr-body-color:#ebe7da;--tblr-body-color-rgb:235,231,218;--tblr-secondary:#a7ad9c;--tblr-secondary-color:#a7ad9c;--tblr-border-color:#334033;--tblr-border-color-translucent:#334033;
+ --tw-up:#f0846a;--tw-down:#5fcaa6;--series-1:#7fb3dc;--series-2:#e0a957;--tblr-blue:#7fb3dc;--tblr-orange:#e0a957;--tblr-red:#f0846a;--tblr-green:#5fcaa6}
+:root[data-bs-theme="dark"] body{background:radial-gradient(2px 2px at 15% 120px,rgba(220,255,140,.9),transparent),radial-gradient(1.6px 1.6px at 62% 70px,rgba(220,255,140,.8),transparent),radial-gradient(2px 2px at 82% 240px,rgba(220,255,140,.7),transparent),radial-gradient(1.4px 1.4px at 38% 330px,rgba(220,255,140,.7),transparent),radial-gradient(50% 220px at 20% 0,rgba(147,196,131,.14),transparent 70%),linear-gradient(180deg,#111813 0,#151c16 500px);background-repeat:no-repeat;background-color:#1a231b}
+:root[data-bs-theme="dark"]{--tblr-blue-rgb:127,179,220;--tblr-orange-rgb:224,169,87;--tblr-red-rgb:240,132,106;--tblr-green-rgb:95,202,166;--tblr-primary-lt:color-mix(in srgb,#93c483 12%,transparent)}
+:root[data-bs-theme="dark"] .bg-blue-lt,:root[data-bs-theme="dark"] .bg-primary-lt{background:color-mix(in srgb,#93c483 13%,transparent)!important;color:#93c483!important}
+:root[data-bs-theme="dark"] .bg-orange-lt{background:color-mix(in srgb,#e0a957 16%,transparent)!important;color:#e0a957!important}
+:root[data-bs-theme="dark"] .bg-green-lt{background:color-mix(in srgb,#5fcaa6 14%,transparent)!important;color:#5fcaa6!important}
+:root[data-bs-theme="dark"] .text-primary{color:#93c483!important}
+:root[data-bs-theme="dark"] .card{box-shadow:0 2px 14px rgba(235,231,218,.07)}
+:root[data-bs-theme="dark"] .card,:root[data-bs-theme="dark"] .today-card,:root[data-bs-theme="dark"] .risk-tile{background:var(--tblr-bg-surface);border-color:var(--tblr-border-color)}
+:root[data-bs-theme="dark"] .btn-primary{--tblr-btn-bg:#93c483;--tblr-btn-border-color:#93c483;--tblr-btn-hover-bg:#93c483;background:#93c483;border-color:#93c483}
+:root[data-bs-theme="dark"] header.navbar{background:linear-gradient(135deg,rgba(30,41,32,.78),rgba(30,41,32,.5))}
+@media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
+:root[data-bs-theme="dark"] .today-card.day-up{background:linear-gradient(135deg,#b9493a 0%,#d98a42 100%)}
+:root[data-bs-theme="dark"] .today-card.day-down{background:linear-gradient(135deg,#237a66 0%,#3fa585 100%)}}
+:root[data-bs-theme="dark"] #sideNav{background:rgba(30,41,32,.7)}
+/* ===== 森林手繪圖示（2026/12 使用者要求重新設計）：取代 Tabler 圖示，各處 <i class="ti ti-…"> 不用改 =====
+   小按鈕＝手繪線條（--ic，用 mask 跟著文字顏色）；主要功能＝AI 手繪彩色插圖（--ii，圖檔在 icons/，只有畫面用到才下載）
+   新增或換圖：改這裡的對照；圖檔換了要改 ?v= 版本號 */
+.ti.ti-chevron-down::before,.ti.ti-chevron-up::before,.ti.ti-chevron-right::before,.ti.ti-chevron-left::before,.ti.ti-plus::before,.ti.ti-x::before,.ti.ti-trash::before,.ti.ti-pencil::before,.ti.ti-refresh::before,.ti.ti-switch-horizontal::before,.ti.ti-arrows-sort::before,.ti.ti-menu-2::before,.ti.ti-info-circle::before,.ti.ti-alert-circle::before,.ti.ti-circle-check::before,.ti.ti-alert-triangle::before,.ti.ti-download::before,.ti.ti-upload::before,.ti.ti-send::before,.ti.ti-cloud::before,.ti.ti-cloud-off::before,.ti.ti-cloud-download::before,.ti.ti-file-spreadsheet::before,.ti.ti-device-floppy::before,.ti.ti-user-share::before,.ti.ti-plug-connected-x::before,.ti.ti-shopping-cart::before,.ti.ti-layout-sidebar-left-expand::before,.ti.ti-layout-sidebar-left-collapse::before,.ti.ti-clipboard-text::before,.ti.ti-eye::before,.ti.ti-search::before,.ti.ti-cash::before,.ti.ti-chart-line::before,.ti.ti-stack-2::before,.ti.ti-wallet::before,.ti.ti-currency-dollar::before,.ti.ti-trending-up::before,.ti.ti-chart-arrows-vertical::before{content:'';display:inline-block;width:1em;height:1em;vertical-align:-.125em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat}
+.ti.ti-chevron-down{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 9.5c2.2 1.9 4 3.6 6 5.5 2-1.9 3.8-3.6 6-5.5%22/%3E%3C/svg%3E")}
+.ti.ti-chevron-up{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6 14.5c2.2-1.9 4-3.6 6-5.5 2 1.9 3.8 3.6 6 5.5%22/%3E%3C/svg%3E")}
+.ti.ti-chevron-right{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9.5 6c1.9 2.2 3.6 4 5.5 6-1.9 2-3.6 3.8-5.5 6%22/%3E%3C/svg%3E")}
+.ti.ti-chevron-left{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14.5 6C12.6 8.2 10.9 10 9 12c1.9 2 3.6 3.8 5.5 6%22/%3E%3C/svg%3E")}
+.ti.ti-plus{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 5.2c.2 4.6-.1 9.1 0 13.6M5.2 12.1c4.5-.2 9.1.1 13.6-.1%22/%3E%3C/svg%3E")}
+.ti.ti-x{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M6.5 6.4c3.8 3.6 7.3 7.4 11 11.2M17.6 6.3c-3.7 3.8-7.4 7.4-11.1 11.3%22/%3E%3C/svg%3E")}
+.ti.ti-trash{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.5 7.2c5-.3 10-.2 15 0M9.5 7V5.3c0-.6.5-1 1-1h3c.6 0 1 .4 1 1V7M6.3 7.4l.9 11.4c.1.9.8 1.6 1.7 1.6h6.2c.9 0 1.6-.7 1.7-1.6l.9-11.4M10.2 10.8l.2 5.9M13.8 10.8l-.2 5.9%22/%3E%3C/svg%3E")}
+.ti.ti-pencil{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.6 19.4l1-4.1L15.9 5c.8-.8 2-.8 2.8 0l.3.3c.8.8.8 2 0 2.8L8.7 18.4l-4.1 1zM13.8 7.1l3.1 3.1%22/%3E%3C/svg%3E")}
+.ti.ti-refresh{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M19.2 11.2A7.3 7.3 0 0 0 6.1 7.6M4.8 12.8a7.3 7.3 0 0 0 13.1 3.6M5.6 4.2l.4 3.6 3.5-.3M18.4 19.8l-.4-3.6-3.5.3%22/%3E%3C/svg%3E")}
+.ti.ti-switch-horizontal{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M15.8 4.5l3.4 3.2-3.4 3.3M19 7.7c-4.6.1-9.4-.1-14 .1M8.2 13l-3.4 3.3 3.4 3.2M5 16.3c4.6-.1 9.4.1 14-.1%22/%3E%3C/svg%3E")}
+.ti.ti-arrows-sort{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.8 8.6L8 5.2l3.3 3.4M8 5.4v13.2M12.7 15.4l3.3 3.4 3.2-3.4M16 18.6V5.4%22/%3E%3C/svg%3E")}
+.ti.ti-menu-2{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.5 6.6c5-.2 10 .1 15-.1M4.5 12.1c5-.2 10 .1 15-.1M4.5 17.5c5-.2 10 .1 15-.1%22/%3E%3C/svg%3E")}
+.ti.ti-info-circle{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.6c4.7 0 8.4 3.8 8.4 8.4s-3.7 8.4-8.4 8.4S3.6 16.6 3.6 12 7.3 3.6 12 3.6zM12 11v5.2M12 7.8v.1%22/%3E%3C/svg%3E")}
+.ti.ti-alert-circle{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.6c4.7 0 8.4 3.8 8.4 8.4s-3.7 8.4-8.4 8.4S3.6 16.6 3.6 12 7.3 3.6 12 3.6zM12 7.6v5.2M12 16.2v.1%22/%3E%3C/svg%3E")}
+.ti.ti-circle-check{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 3.6c4.7 0 8.4 3.8 8.4 8.4s-3.7 8.4-8.4 8.4S3.6 16.6 3.6 12 7.3 3.6 12 3.6zM8.3 12.3l2.6 2.5 4.9-5.1%22/%3E%3C/svg%3E")}
+.ti.ti-alert-triangle{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10.6 4.6L3.4 17.4c-.6 1.1.2 2.4 1.4 2.4h14.4c1.2 0 2-1.3 1.4-2.4L13.4 4.6c-.6-1.1-2.2-1.1-2.8 0zM12 9.4v4.2M12 16.6v.1%22/%3E%3C/svg%3E")}
+.ti.ti-download{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4.5c.1 4 0 7.6 0 11M7.8 11.6l4.2 4.2 4.2-4.2M4.8 19.4c4.8.2 9.6-.1 14.4 0%22/%3E%3C/svg%3E")}
+.ti.ti-upload{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 15.5c.1-4 0-7.6 0-11M7.8 8.6L12 4.4l4.2 4.2M4.8 19.4c4.8.2 9.6-.1 14.4 0%22/%3E%3C/svg%3E")}
+.ti.ti-send{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M20 4L9.8 14.2M20 4l-6.4 16-3.8-5.8L4 10.4z%22/%3E%3C/svg%3E")}
+.ti.ti-cloud{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 18.4c-2.3 0-4-1.7-4-3.9 0-2 1.6-3.7 3.6-3.9.4-2.9 2.8-5 5.7-5 2.6 0 4.7 1.7 5.4 4 2.2.1 3.9 2 3.9 4.3 0 2.5-1.9 4.5-4.4 4.5z%22/%3E%3C/svg%3E")}
+.ti.ti-cloud-off{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 18.4c-2.3 0-4-1.7-4-3.9 0-2 1.6-3.7 3.6-3.9.4-2.9 2.8-5 5.7-5 2.6 0 4.7 1.7 5.4 4 2.2.1 3.9 2 3.9 4.3 0 2.5-1.9 4.5-4.4 4.5zM4 4.2l16 16%22/%3E%3C/svg%3E")}
+.ti.ti-cloud-download{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 16.8c-2.3 0-4-1.7-4-3.9 0-2 1.6-3.7 3.6-3.9.4-2.9 2.8-5 5.7-5 2.6 0 4.7 1.7 5.4 4 2.2.1 3.9 2 3.9 4.3 0 2.3-1.7 4.2-3.9 4.4M12 11.5v8.2M9.4 17.2l2.6 2.6 2.6-2.6%22/%3E%3C/svg%3E")}
+.ti.ti-file-spreadsheet{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M14 3.8H7.4c-1 0-1.8.8-1.8 1.8v12.8c0 1 .8 1.8 1.8 1.8h9.2c1 0 1.8-.8 1.8-1.8V8.2zM14 3.8v4.4h4.4M8.8 12.2h6.4M8.8 15.6h6.4M12 12.2v5.4%22/%3E%3C/svg%3E")}
+.ti.ti-device-floppy{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M5.6 4.2h10.2l3.6 3.6v10.4c0 1-.8 1.8-1.8 1.8H6.4c-1 0-1.8-.8-1.8-1.8V5c0-.4.4-.8 1-.8zM8.4 4.4v4.2h6.2V4.4M8 19.8v-5.4h8v5.4%22/%3E%3C/svg%3E")}
+.ti.ti-user-share{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9.6 11.2a3.6 3.6 0 1 0 0-7.2 3.6 3.6 0 0 0 0 7.2zM3.6 20.2c0-3.4 2.6-6 6-6 1.1 0 2.1.3 3 .8M15.4 18.6h5.4M18.4 15.8l2.6 2.8-2.6 2.6%22/%3E%3C/svg%3E")}
+.ti.ti-plug-connected-x{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M7 13.2l3.8 3.8-1.6 1.6c-1.1 1.1-2.8 1.1-3.8 0s-1.1-2.8 0-3.8zM17 10.8L13.2 7l1.6-1.6c1.1-1.1 2.8-1.1 3.8 0s1.1 2.8 0 3.8zM3.6 20.4l2-2M20.4 3.6l-2 2M15.8 15.8l3.6 3.6M19.4 15.8l-3.6 3.6%22/%3E%3C/svg%3E")}
+.ti.ti-shopping-cart{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.6 4.6h2.2l2 10.4h10.2l1.8-7.4H6.6M9.4 19.4a1.2 1.2 0 1 0 0-.1zM16.4 19.4a1.2 1.2 0 1 0 0-.1z%22/%3E%3C/svg%3E")}
+.ti.ti-layout-sidebar-left-expand{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.8 4.6h14.4c.6 0 1 .4 1 1v12.8c0 .6-.4 1-1 1H4.8c-.6 0-1-.4-1-1V5.6c0-.6.4-1 1-1zM9.4 4.8v14.4M13.4 9.8l2.2 2.2-2.2 2.2%22/%3E%3C/svg%3E")}
+.ti.ti-layout-sidebar-left-collapse{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.8 4.6h14.4c.6 0 1 .4 1 1v12.8c0 .6-.4 1-1 1H4.8c-.6 0-1-.4-1-1V5.6c0-.6.4-1 1-1zM9.4 4.8v14.4M15.6 9.8L13.4 12l2.2 2.2%22/%3E%3C/svg%3E")}
+.ti.ti-clipboard-text{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M9 5.2H7.4c-1 0-1.8.8-1.8 1.8v11.6c0 1 .8 1.8 1.8 1.8h9.2c1 0 1.8-.8 1.8-1.8V7c0-1-.8-1.8-1.8-1.8H15M9.8 3.8h4.4c.6 0 1 .4 1 1v.8c0 .6-.4 1-1 1H9.8c-.6 0-1-.4-1-1v-.8c0-.6.4-1 1-1zM9 11.4h6M9 15h4%22/%3E%3C/svg%3E")}
+.ti.ti-eye{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M2.8 12c2.2-4 5.4-6.2 9.2-6.2s7 2.2 9.2 6.2c-2.2 4-5.4 6.2-9.2 6.2S5 16 2.8 12zM12 14.6a2.6 2.6 0 1 0 0-5.2 2.6 2.6 0 0 0 0 5.2z%22/%3E%3C/svg%3E")}
+.ti.ti-search{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M10.6 17.2a6.6 6.6 0 1 0 0-13.2 6.6 6.6 0 0 0 0 13.2zM15.4 15.6l4.6 4.6%22/%3E%3C/svg%3E")}
+.ti.ti-cash{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.8 7.4h16.4v9.6H3.8zM12 14.6a2.4 2.4 0 1 0 0-4.8 2.4 2.4 0 0 0 0 4.8z%22/%3E%3C/svg%3E")}
+.ti.ti-chart-line{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M4.4 19.4c5 .2 10-.1 15.2 0M5.4 15.6l4-4.6 3.2 2.8 6-6.6%22/%3E%3C/svg%3E")}
+.ti.ti-stack-2{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M12 4.2l8 4-8 4-8-4zM4 12.2l8 4 8-4M4 16.2l8 4 8-4%22/%3E%3C/svg%3E")}
+.ti.ti-wallet{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M17.4 7.6V5.4c0-.6-.4-1-1-1H6.4c-1.4 0-2.4 1-2.4 2.4s1 2.4 2.4 2.4h12c.6 0 1 .4 1 1v3.2M19.4 16.4v2.8c0 .6-.4 1-1 1H6.4c-1.4 0-2.4-1-2.4-2.4V6.8M20.2 12.6v3.8h-4a1.9 1.9 0 0 1 0-3.8z%22/%3E%3C/svg%3E")}
+.ti.ti-currency-dollar{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16.4 8c-.6-1.4-2.2-2.4-4.2-2.4-2.4 0-4 1.3-4 3 0 4 8.6 2.2 8.6 6.4 0 1.8-1.8 3.2-4.4 3.2-2.2 0-3.8-1-4.4-2.4M12 3.6v2M12 18.2v2.2%22/%3E%3C/svg%3E")}
+.ti.ti-trending-up{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.8 17.2l5.8-5.8 4 4 6.6-6.8M14.6 8.4h5.6v5.6%22/%3E%3C/svg%3E")}
+.ti.ti-chart-arrows-vertical{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18.2 20V8.4M15.6 11l2.6-2.6 2.6 2.6M12 20v-6.8M9.4 15.8l2.6-2.6 2.6 2.6M5.8 20V4.6M3.2 7.2l2.6-2.6 2.6 2.6%22/%3E%3C/svg%3E")}
+.ti.ti-layout-dashboard::before,.ti.ti-chart-pie::before,.ti.ti-chart-candle::before,.ti.ti-building-bank::before,.ti.ti-credit-card::before,.ti.ti-pig::before,.ti.ti-pig-money::before,.ti.ti-activity::before,.ti.ti-list-details::before,.ti.ti-clipboard::before,.ti.ti-settings::before,.ti.ti-bell::before,.ti.ti-bell-ringing::before,.ti.ti-moon::before,.ti.ti-sun::before,.ti.ti-message-chatbot::before,.ti.ti-brand-telegram::before,.ti.ti-calendar-dollar::before,.ti.ti-calendar-stats::before,.ti.ti-crystal-ball::before,.ti.ti-chart-dots-3::before,.ti.ti-target-arrow::before,.ti.ti-receipt::before,.ti.ti-history::before,.ti.ti-database::before,.ti.ti-bolt::before,.ti.ti-device-desktop::before,.ti.ti-coin::before,.ti.ti-eye-off::before,header #srchBtn .ti.ti-search::before,#privBtn .ti.ti-eye::before,#privBtn .ti.ti-eye-off::before,#bnavMoreBtn .ti.ti-menu-2::before,[data-goto="tx"] .ti.ti-plus::before,[data-side-goto="tx"] .ti.ti-plus::before,[data-goto="div"] .ti.ti-coin::before,[data-side-goto="div"] .ti.ti-coin::before,#assetsCard .ti.ti-chart-candle::before,[data-repay-add] .ti.ti-cash::before,.ti-cash.big::before,h4 .ti.ti-cloud::before{content:'';display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:var(--ii) center/contain no-repeat;-webkit-mask:none;mask:none}
+.ti.ti-layout-dashboard{--ii:url(icons/tree.webp?v=20261201a)}
+.ti.ti-chart-pie{--ii:url(icons/basket.webp?v=20261201a)}
+.ti.ti-chart-candle{--ii:url(icons/cart.webp?v=20261201a)}
+.ti.ti-building-bank{--ii:url(icons/store.webp?v=20261201a)}
+.ti.ti-credit-card{--ii:url(icons/envelope.webp?v=20261201a)}
+.ti.ti-pig{--ii:url(icons/jar.webp?v=20261201a)}
+.ti.ti-pig-money{--ii:url(icons/jar.webp?v=20261201a)}
+.ti.ti-activity{--ii:url(icons/vane.webp?v=20261201a)}
+.ti.ti-list-details{--ii:url(icons/notebook.webp?v=20261201a)}
+.ti.ti-clipboard{--ii:url(icons/clipboard.webp?v=20261201a)}
+.ti.ti-settings{--ii:url(icons/windmill.webp?v=20261201a)}
+.ti.ti-bell{--ii:url(icons/chime.webp?v=20261201a)}
+.ti.ti-bell-ringing{--ii:url(icons/chime.webp?v=20261201a)}
+.ti.ti-moon{--ii:url(icons/moon.webp?v=20261201a)}
+.ti.ti-sun{--ii:url(icons/sun.webp?v=20261201a)}
+.ti.ti-message-chatbot{--ii:url(icons/owl.webp?v=20261201a)}
+.ti.ti-brand-telegram{--ii:url(icons/plane.webp?v=20261201a)}
+.ti.ti-calendar-dollar{--ii:url(icons/calendar.webp?v=20261201a)}
+.ti.ti-calendar-stats{--ii:url(icons/calendar.webp?v=20261201a)}
+.ti.ti-crystal-ball{--ii:url(icons/telescope.webp?v=20261201a)}
+.ti.ti-chart-dots-3{--ii:url(icons/compass.webp?v=20261201a)}
+.ti.ti-target-arrow{--ii:url(icons/compass.webp?v=20261201a)}
+.ti.ti-receipt{--ii:url(icons/receipt.webp?v=20261201a)}
+.ti.ti-history{--ii:url(icons/hourglass.webp?v=20261201a)}
+.ti.ti-database{--ii:url(icons/chest.webp?v=20261201a)}
+.ti.ti-bolt{--ii:url(icons/lantern.webp?v=20261201a)}
+.ti.ti-device-desktop{--ii:url(icons/window.webp?v=20261201a)}
+.ti.ti-coin{--ii:url(icons/coin.webp?v=20261201a)}
+.ti.ti-eye-off{--ii:url(icons/shutterclosed.webp?v=20261201a)}
+header #srchBtn .ti.ti-search{--ii:url(icons/search.webp?v=20261201a)}
+#privBtn .ti.ti-eye{--ii:url(icons/shutter.webp?v=20261201a)}
+#privBtn .ti.ti-eye-off{--ii:url(icons/shutterclosed.webp?v=20261201a)}
+#bnavMoreBtn .ti.ti-menu-2{--ii:url(icons/backpack.webp?v=20261201a)}
+[data-goto="tx"] .ti.ti-plus,[data-side-goto="tx"] .ti.ti-plus{--ii:url(icons/sprout.webp?v=20261201a)}
+[data-goto="div"] .ti.ti-coin,[data-side-goto="div"] .ti.ti-coin{--ii:url(icons/watering.webp?v=20261201a)}
+#assetsCard .ti.ti-chart-candle{--ii:url(icons/hills.webp?v=20261201a)}
+[data-repay-add] .ti.ti-cash,.ti-cash.big{--ii:url(icons/pouch.webp?v=20261201a)}
+h4 .ti.ti-cloud{--ii:url(icons/cloudsync.webp?v=20261201a)}
+.bnav>button .ti::before{width:1.5em;height:1.5em}.bnav>button:not(.active) .ti::before{filter:saturate(.7);opacity:.82}
+.side-nav .it .ti::before{width:1.45em;height:1.45em}.side-nav .it:not(.active) .ti::before{filter:saturate(.75);opacity:.85}
+.bnav-more a .ti::before{width:1.45em;height:1.45em}#ovActs.acts-tiles .btn .ti::before{width:2em;height:2em}.sec-ic .ti::before{width:1.5em;height:1.5em}
+header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .ti::before{width:1.2em;height:1.2em}
+:root[data-bs-theme="dark"] .btn-primary,:root[data-bs-theme="dark"] .qa-fab{color:#13210f;--tblr-btn-color:#13210f;--tblr-btn-hover-color:#13210f;--tblr-btn-active-color:#13210f}
+.brand-ic{width:30px;height:30px;border-radius:8px;margin-right:.5rem;box-shadow:0 1px 4px rgba(0,0,0,.2);flex-shrink:0}
 </style>
 </head>
 <body>
@@ -524,7 +650,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
   <header class="navbar navbar-expand d-print-none">
     <div class="container-xl">
       <div class="navbar-brand pe-3">
-        <i class="ti ti-chart-line me-2 text-primary" style="font-size:1.4rem"></i>我的股票帳本
+        <img class="brand-ic" src="icon-192.png?v=20261201a" alt="">我的股票帳本
       </div>
       <div class="navbar-nav flex-row ms-auto align-items-center gap-2">
         <button id="srchBtn" type="button" class="btn btn-ghost-secondary btn-icon btn-sm" title="搜尋股票（代號或名稱）" aria-label="搜尋股票"><i class="ti ti-search"></i></button>
@@ -1148,7 +1274,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 <aside class="side-nav" id="sideNav" aria-label="切換頁面">
   <div class="side-top">
     <button type="button" class="side-toggle" id="sideToggle" aria-label="展開功能欄" title="展開功能欄" aria-expanded="false"><i class="ti ti-layout-sidebar-left-expand"></i></button>
-    <div class="brand"><i class="ti ti-chart-line text-primary" style="font-size:1.4rem"></i>我的股票帳本</div>
+    <div class="brand"><img class="brand-ic" src="icon-192.png?v=20261201a" alt="">我的股票帳本</div>
   </div>
   <button type="button" title="投資總覽" class="it" data-go="vOverview" data-v="overview"><i class="ti ti-layout-dashboard"></i><span class="lbl">投資總覽</span></button>
   <button type="button" title="ETF 存股" class="it sub" data-hash="etf"><i class="ti ti-chart-pie"></i><span class="lbl">ETF 存股</span></button>

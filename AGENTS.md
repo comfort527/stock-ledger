@@ -18,17 +18,18 @@ seed.js                  內建歷史資料（ETF 買賣與配息、個股交易
 worker/price-worker.js   Cloudflare Worker：即時股價、日 K 線、雲端同步（KV）、Telegram 進場訊號通知（定時觸發）
 README.md                給一般人看的簡介
 .nojekyll                GitHub Pages 設定
-icon.svg、favicon-32.png                  瀏覽器分頁圖示（去背、簡化版：三疊金幣＋紅橘上升箭頭）
-apple-touch-icon.png（180）、-167、-152   iPhone／iPad 主畫面圖示（滿版、不透明，圓角由系統切）
-icon-192.png、icon-512.png                Android 主畫面圖示（滿版）
-icon-maskable-192.png、-512.png           Android 圓形／自適應圖示（主體縮在中間 80% 安全圓內，實測最遠到 71%）
+icon.svg、favicon-32.png                  瀏覽器分頁圖示（簡化版：苔綠圓角底＋三疊金幣＋上升箭頭）
+apple-touch-icon.png（180）、-167、-152   iPhone／iPad 主畫面圖示（AI 手繪森林版，滿版、不透明，圓角由系統切）
+icon-192.png、icon-512.png                Android 主畫面圖示（同上；頁首與電腦左側欄的標誌 .brand-ic 也用 icon-192）
+icon-maskable-192.png、-512.png           Android 圓形／自適應圖示（主體縮到 80%，四周用同一張圖放大模糊補滿）
+icons/*.webp                              App 內的彩色手繪插圖（33 個，128px WebP，共約 270 KB；只有畫面用到的才下載）
 manifest.webmanifest                      Android 用的圖示清單（display 用 browser：不改變開啟方式，也避免 iOS 主畫面版另開一份 localStorage）
 manifest-app.webmanifest                  電腦版用的清單（display: standalone，Chrome／Edge 才能「安裝成 App」）；`<head>` 的小程式只在電腦上把 manifest 連結換成它
 ```
 
 - 網址：https://comfort527.github.io/stock-ledger/
 - 股價服務：https://stock-price.comfort527.workers.dev （使用者自己在 Cloudflare 部署）
-- **圖示**（2026/11 重新設計，使用者選「深藍底＋金幣階梯＋發光上升箭頭」）：所有圖示網址都帶 `?v=20261115b`（`index.html` 的 `<link>`、head 小程式裡換用的 `manifest-app.webmanifest?v=`，以及 `manifest.webmanifest`、`manifest-app.webmanifest` 兩份清單裡的 `src`），換圖時全部的版本號要一起改，瀏覽器才會抓新圖；`theme-color` 是 `#1e2c80`。圖檔由 SVG 用 Playwright 輸出（原始 SVG 沒放進 repo）。
+- **圖示**（2026/12 改成森林手繪版：森林光束背景＋金幣階梯＋上升箭頭，用使用者的 draw 技能〔gpt-image-2〕畫的；2026/11 的深藍版已換掉）：所有圖示網址都帶 `?v=20261201a`（`index.html` 的 `<link>`、head 小程式裡換用的 `manifest-app.webmanifest?v=`，以及 `manifest.webmanifest`、`manifest-app.webmanifest` 兩份清單裡的 `src`），換圖時全部的版本號要一起改，瀏覽器才會抓新圖（`icons/` 插圖的 `?v=` 寫在 index.html 的圖示樣式裡，也要一起改）；`theme-color` 是 `#4c7a45`，manifest 的 `background_color` 是 `#2f5a3a`。大圖示由 AI 原圖（1024px）縮出，原圖沒放進 repo。
 - 外部套件從 jsDelivr CDN 載入：Tabler 1.6.1（CSS）、Tabler Icons 3.48.0、ECharts 6.1.0。**沒有建置流程**，直接改 `index.html`。
 
 ## 資料怎麼存
@@ -88,7 +89,13 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 - **手機版美化（<768px，2026/11 使用者選定，CSS 區塊「手機版美化」）**：① 首頁今日卡 `#todayCard` 加 `.day-up`／`.day-down`（賺＝紅橘漸層、賠＝綠漸層、白字），卡片最下面多一行「持股市值」（`.today-mv`，電腦版也有）；② 功能鍵容器 `#ovActs`：首頁加 `.acts-tiles`（三格圖示方塊）、列表與詳細頁加 `.acts-chips`（一排圓角小按鈕，可左右滑），由 `applyEtfMode()` 切換；③ 首頁 ETF 存股／個股買賣卡片：`.sec-ic` 圖示方塊、標題下 `.sec-n`（幾檔持有）、收合時顯示三個小方格 `.sec-tiles`（ETF：市值／未實現／累計配息；個股：已實現／累計配息／持有），展開鈕改成只有箭頭的小圓鈕；④ 單一股票詳細頁 `#stats` 五張統計卡用 CSS grid 排成一張摘要卡（目前股價 `order:-1` 放最上面放大，其餘 2×2 小方格、不顯示圖示；DOM 與切換功能不變）；⑤ 底部導覽列半透明毛玻璃、目前頁的圖示有膠囊底色。**各檔卡片（所有寬度）**：`.sym-chip` 左邊 4px 色帶（`--bar`：含息損益賺＝紅、賠＝綠、還沒有股價＝灰）、無邊框加陰影、漲跌幅是有底色的小標籤、四列數字放進淺灰區塊。
 - **手機橫向也用手機外觀**（2026/11 使用者要求）：「手機」的條件＝寬 <768，或 `(max-width:991.98px) and (orientation:landscape) and (max-height:500px)`（手機橫放；平板不算）。底部導覽列、手機版美化、首頁收合這三個 CSS 區塊的 media query 都加了這個條件；另有「手機橫向」專用區塊：把 Tabler `d-md-none` 藏掉的 `.sec-tiles`／`.sec-n`／`.home-fold-toggle` 叫回來、底部導覽列改成圖示＋文字橫排的扁列（約 38px）、首頁功能方塊橫排、`#stats` 四個小方格排一排、圖表高度縮小。JS 用 `isPhone()`（`PHONE_Q`，和 CSS 同條件）取代原本的 `innerWidth < 768`。紀錄表等用 `d-none d-md-block` 的地方在橫向仍顯示表格版（比較寬，刻意保留）。
 - **動畫**（CSS 區塊「動畫」，全部包在 `prefers-reduced-motion:no-preference` 裡，系統開「減少動態效果」就不播；手機直向、橫向與電腦都有）：換頁時 `showView()` 最後呼叫 `animateIn()`，把畫面上看得到的卡片（`.today-card`、首頁功能方塊、最外層 `.card`、`.sym-chip`、提醒橫幅，最多 28 個）加 `.anim-in` 依序由下往上淡入，播完移除（每分鐘股價更新重畫不會再播）；首頁今日漲跌數字 `countUp()` 從 0 跳到目前值（隱私模式不跳）；卡片與按鈕按下縮小回彈；底部導覽列切到的圖示彈一下（`popIn`）；`#bnavMore` 由下往上、`.menu-pop` 由上往下、toast 彈出；有提醒時鈴鐺搖兩下（`#remindBtn.has-remind`，`renderRemind()` 設）；手機今日漲跌漸層卡有一道光每 6 秒掃過（`shine`）；電腦左側功能欄展開收合有滑動。
-- **圖示**：ETF 存股用 `ti-chart-pie`（原本和存款都是小豬，使用者嫌重覆）；存款 `ti-pig`、個股買賣 `ti-chart-candle`、股票質押 `ti-building-bank`、信用貸款 `ti-credit-card`、訊號監控 `ti-activity`。
+- **森林小徑配色**（2026/12 使用者選定，宮崎駿風格；CSS 在 `</style>` 前的「森林小徑配色」區塊）：用 `:root[data-bs-theme="light"|"dark"]` 提高優先度蓋過 Tabler 與前面的預設色。淺色＝苔綠主色 `#4c7a45`、羊皮紙底 `#f2ede0`、卡片 `#fffcf2`、文字 `#352f25`、賺 `--tw-up` 陶土紅 `#c4513a`、賠 `--tw-down` 青綠 `#2f8a74`（主色是綠，賠改偏青避免混淆）、點綴琥珀 `#c88b37`；深色＝森林夜 `#151c16`、卡片 `#1e2920`、主色 `#93c483`（深色模式主要按鈕與「＋」改深色字）。**圖表線維持藍＋橘**（`--series-1`／`--tblr-blue` 河水藍 `#3b77a8`、`--series-2`／`--tblr-orange` 琥珀），說明文字裡「藍線、橘線」的寫法仍正確。body 背景是樹葉縫隙透下的光（深色是螢火蟲光點）；頁首玻璃、左側欄、手機今日漲跌漸層卡（賺＝陶土紅→橘、賠＝青綠）都跟著換色。
+- **森林手繪圖示**（2026/12 使用者要求連 App 內各項圖示都重新設計；CSS 在配色區塊後面的「森林手繪圖示」）：**各處仍寫 `<i class="ti ti-…">`，由這層樣式把 Tabler 的字型圖示換掉**（`.ti.ti-名稱::before`），新增功能時照用 Tabler 名稱，再到這裡加對照。兩種：
+  - **小按鈕＝手繪線條**（約 45 個：箭頭、＋、×、刪除、編輯、重新整理、上傳下載、資訊、警告、眼睛、雲朵等，以及統計卡的張數、成本、股價、報酬率）：每個是一段 24×24 的 SVG 路徑（圓頭、粗 1.9），放在 `--ic`，用 `mask` 填 `currentColor`，所以會跟著文字顏色、深淺色變。頁首雲朵（同步狀態）刻意維持線條，因為要靠綠／黃／紅顯示狀態。
+  - **主要功能＝AI 手繪彩色插圖**（`--ii`，`icons/名稱.webp`，寬高 1.3em）：投資總覽 tree（大樹結金幣）、ETF 存股 basket（橡實籃）、個股買賣 cart（市集推車）、股票質押 store（上鎖倉庫）、信用貸款 envelope（封蠟信封）、存款 jar（金幣橡實罐）、訊號監控 vane（風向雞）、交易紀錄 notebook、貼上匯入 clipboard、設定 windmill（風車）、提醒 chime（風鈴）、配息 coin、新增買賣 sprout（嫩芽，`[data-goto="tx"]`／`[data-side-goto="tx"]` 裡的 `ti-plus`）、新增配息 watering（澆花器）、底部「功能」backpack、頁首搜尋 search、隱私 shutter／shutterclosed（`#privBtn` 的 eye／eye-off）、深淺色 moon／sun、設定頁雲端同步 cloudsync（`h4 .ti-cloud`）、秘書 owl、Telegram plane、獲利淨值 hills（`#assetsCard .ti-chart-candle`）、日曆 calendar、買進預測 telescope、象限圖 compass（含提醒的 target-arrow）、繳息 receipt、還款 pouch、備份點 hourglass、備份 chest、股價自動更新 lantern、安裝 App window。同一個 Tabler 名稱在不同地方要不同圖時，用前面加選擇器的方式區分（見樣式裡的對照）。
+  - 導覽列（底部、電腦左側）的插圖放大到 1.45～1.5em，沒選到的頁面 `saturate(.7)`＋稍微透明；首頁功能方塊 2em。
+  - 插圖來源：用 draw 技能一次畫一張 4×3／3×3 的圖示總表（白底、統一畫風），切格、白底去背（從邊緣漫淹）、刪掉沾到的碎點，輸出 128px WebP。要加新插圖時照同樣方式畫，風格提示詞：「soft hand-painted watercolor and gouache look like classic Japanese hand-drawn animated films, warm forest palette (moss green, honey gold, warm brown, terracotta, soft sky blue), gentle thin brown outlines, plain white background」，不要畫任何角色。
+  - 測試：所有頁面跑一遍，檢查每個 `.ti` 的 `::before` 都有 background-image 或 mask-image（沒有就是漏了對照，會顯示舊的 Tabler 圖示）。
 - **快速新增**（2026/11 使用者要求，右下角浮動「＋」`#qaFab`，<992px 才有）：按下開 `#qaWrap` 彈出層，`openQA()` 把「新增」分頁的 `#txForm`／`#divForm` 搬進 `#qaBody`（`closeQA()` 搬回原位，hashchange／Esc／點背景都會關），沿用原本的 submit 處理；快速新增時 submit 不改 `sym`、存完重畫目前這一頁；`renderHeader()` 在 `qa.open` 時不覆寫代號欄。代號欄下 `qaSugg()` 依代號或名稱建議，帳本沒有的代號提示「新代號」。手續費維持預設 20（不記上一筆，免得套錯）。**「新增買賣／新增配息」按鈕**（首頁、ETF／個股列表、電腦左側、交易紀錄頁）不在某一檔的詳細頁時一律開快速新增、代號留空（`openQA(type, preset)`；交易紀錄頁有選某一檔才帶那一檔）——2026/11 使用者回報以前會預設跳到上次看的那檔（`sym`，預設 00878）；只有在某一檔的詳細頁才照舊切到「新增」分頁、代號是那一檔。往下捲時「＋」加 `.away` 讓開（免得擋到圖表拖曳條），往上捲或回頂端再出現。
 - **首頁風險摘要** `#riskCard`（`renderRisk()`，由 `renderSecCards()` 呼叫；只在投資總覽首頁）：質押最低維持率（`brokerSummary()`／`loanCalc()`、`pct2()`、`ratioLevel()` 文字，群益缺價且沒有券商數字時略過）＋下一筆要付（信貸 `creditCalc().next`、略過 `creditPaidOn`；`repays` 未來日期的），點了去質押券商頁／信貸／繳息紀錄。電腦儀表板 grid area `risk`。
 - **手機底部導覽列**（`#bnav`，<768px 才出現；上方 `.view-nav` 和頁首「功能表」`#menuWrap` 在手機隱藏）：投資／質押／訊號／功能（2026/11 使用者要求把不常看的信貸、存款收進「功能」；問 AI 已移除），按了等於點上方對應的頁籤 radio；「功能」`#bnavMoreBtn` 往上彈出 `#bnavMore`（信用貸款、存款〔`data-go`，名稱跟著 `#bnavSavLbl`〕、交易紀錄（全部）、貼上匯入、設定〔`data-menu`，等於點 `#menuPop` 同一項〕），在這五頁時「功能」亮起；選單打開時 body 加 `.more-open` 藏起快速新增「＋」。**液態玻璃懸浮**（2026/11 使用者要求，CSS 區塊「手機底部導覽列：液態玻璃懸浮」放在手機橫向區塊之後才蓋得過）：導覽列離四邊 12px、圓角 28px，半透明漸層＋`backdrop-filter: blur(22px) saturate(180%)`、上緣高光（`::before`）與陰影，深色模式另一組顏色；`#bnavMore` 也是圓角玻璃；手機橫向置中、最寬 560px。body 底部留 88px（橫向 58px），toast、「＋」都往上移到玻璃列上方；`showView()` 同步亮起目前頁；手機 body 底部留 64px，toast 往上移。

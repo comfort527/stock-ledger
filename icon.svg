@@ -1,17 +1,9 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- 分頁用的簡化版（去背）：三疊越來越高的金幣＋紅橘色上升箭頭 -->
-  <defs>
-    <linearGradient id="c" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f5a800"/><stop offset=".5" stop-color="#ffd54f"/><stop offset="1" stop-color="#d98a00"/></linearGradient>
-    <linearGradient id="a" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ff9a3c"/><stop offset="1" stop-color="#ff2d55"/></linearGradient>
-  </defs>
-  <g fill="url(#c)" stroke="#a86400" stroke-width="1.6">
-    <rect x="4" y="46" width="16" height="14" rx="5"/>
-    <rect x="24" y="36" width="16" height="24" rx="5"/>
-    <rect x="44" y="26" width="16" height="34" rx="5"/>
-  </g>
-  <g stroke="#a86400" stroke-width="1.6" stroke-linecap="round" opacity=".75">
-    <path d="M5 53h14M25 44h14M25 52h14M45 35h14M45 43h14M45 51h14"/>
-  </g>
-  <path d="M6 34 L23 22 L32 27 L52 8" fill="none" stroke="url(#a)" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M42 5.5 L58 3 L55.5 19Z" fill="#ff2d55" stroke="#ff2d55" stroke-width="3.5" stroke-linejoin="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs>
+  <!-- 分頁用的簡化版（2026/12 森林配色）：苔綠底＋三疊金幣＋上升箭頭；大圖示是 AI 手繪版（icon-192／512 等） -->
+<linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f6e44"/><stop offset="1" stop-color="#8fb072"/></linearGradient>
+<linearGradient id="c" x1="0" x2="1"><stop offset="0" stop-color="#f5a800"/><stop offset=".5" stop-color="#ffd54f"/><stop offset="1" stop-color="#d98a00"/></linearGradient>
+<linearGradient id="a" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#ffc35a"/><stop offset="1" stop-color="#e8763a"/></linearGradient></defs>
+<rect width="64" height="64" rx="14" fill="url(#bg)"/>
+<g fill="url(#c)" stroke="#a86400" stroke-width="1.4"><rect x="8" y="44" width="14" height="13" rx="4"/><rect x="25" y="35" width="14" height="22" rx="4"/><rect x="42" y="26" width="14" height="31" rx="4"/></g>
+<path d="M9 33 L23 23 L31 27 L48 11" fill="none" stroke="url(#a)" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M40 8.5 L54 6.5 L52 20Z" fill="#e8763a" stroke="#e8763a" stroke-width="3" stroke-linejoin="round"/></svg>
