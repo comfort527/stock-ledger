@@ -3516,7 +3516,13 @@ function renderReinvest() {
         <tbody>${rows}</tbody>
         <tfoot><tr class="fw-bold"><td style="text-align:left">合計</td><td>${fmtLots(r.items.reduce((a, x) => a + x.shares, 0))}</td><td>${fmt(r.cost)}</td><td class="d-none d-md-table-cell">—</td><td class="d-none d-md-table-cell">—</td><td class="d-none d-lg-table-cell">${r.costDiv ? fmt(r.costDiv) : '—'}</td><td>${r.missing.length ? '—' : fmt(r.mv)}</td><td>${signedFmt(r.unreal == null ? null : r.unreal + r.realized)}</td><td class="d-none d-md-table-cell">${fmt(r.div)}</td></tr></tfoot>
       </table></div>
-      <div class="card-footer text-secondary small">只算買進紀錄標成「質押借款」或「質押配息再投入」的部分。買入均價＝剩餘成本÷剩餘股數；含息均價＝（剩餘成本－這批已入帳配息）÷剩餘股數，未扣借款利息；已賣完的股票不顯示均價。配息滾入的錢算在成本裡、配息也照算收入，兩者互相抵銷，損益不會重複。同一檔也有自有資金買的時候，賣出依兩邊股數比例扣，配息依除息前兩邊的股數比例分。利息包含元大、群益所有借款（含已還清的）已付和目前累積的利息。</div>
+      <div class="card-footer text-secondary small"><ul class="mb-0 ps-3">
+        <li>這裡只算<b>用借來的錢買的股票</b>，還有<b>拿這些股票的配息再買的股票</b>；自己出錢買的不算。</li>
+        <li><b>買入均價</b>：手上這些股票平均一股花多少錢。</li>
+        <li><b>含息均價</b>：把已經領到的配息扣回來後，平均一股等於花多少（借款利息沒扣）。</li>
+        <li>同一檔股票有一部分是自己出錢買的：賣掉和領配息時，照兩邊的股數比例分開算。</li>
+        <li><b>利息</b>：元大、群益所有借款（包括已還清的）已付的加上目前累積還沒付的。</li>
+      </ul></div>
     </div></div>
   </div>`;
 }
