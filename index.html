@@ -1738,7 +1738,7 @@ function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'mont
   }
   const label = start === 0 && end === months.length - 1 ? fullLabel : '區間配息';
   if (calMode === 'all') $('#calTitle').textContent = `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
-  $('#calSum').innerHTML = `<span>${label} <b class="text-body">${fmt(total)}</b> 元（${count} 筆）</span>` +
+  $('#calSum').innerHTML = `<span>${label} <b class="text-body" data-cu>${fmt(total)}</b> 元（${count} 筆）</span>` +
     (pending ? `<span>其中待入帳 ${fmt(pending)}</span>` : '') +
     (wk ? `<span>${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}（${end - start + 1} 週）・平均每週 ${fmt(Math.round(total / (end - start + 1)))}</span>`
       : `<span>${months[start].replace('-', '/')}～${months[end].replace('-', '/')}（${end - start + 1} 個月）・平均每月 ${fmt(Math.round(total / (end - start + 1)))}</span>`) +
@@ -1814,6 +1814,7 @@ function renderDivYear() {
   const ch = getChart('calChart'); if (!ch) return;
   const c = chartTheme(), orange = cssVar('--tblr-orange'), blue = cssVar('--tblr-blue'), ma = divMA(months);
   const short = v => v >= 10000 ? (v / 10000).toFixed(1) + '萬' : v ? fmt(v) : '';
+  const g = growBar(ch, `year-${y}`, 12, calRanges[`year-${y}`]?.start || 0);
   ch.setOption({
     animationDuration: 300,
     grid: {left: 4, right: 8, top: 36, bottom: 80, containLabel: true},
@@ -1824,13 +1825,15 @@ function renderDivYear() {
     xAxis: {type: 'category', data: months, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, formatter: k => `${+k.slice(5)}月`}},
     yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
     series: [
-      {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 28, itemStyle: {color: orange, borderRadius: 0}},
-      {name: '待入帳', type: 'bar', stack: 'd', data: pend, barMaxWidth: 28, itemStyle: {color: orange, opacity: .35, borderRadius: [3, 3, 0, 0]},
-        label: {show: !isPhone(), position: 'top', color: c.muted, fontSize: 11, formatter: p => short(got[p.dataIndex] + pend[p.dataIndex])}},
+      {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 28, itemStyle: {color: orange, borderRadius: 0}, ...g,
+        label: {show: !isPhone(), position: 'top', color: c.muted, fontSize: 11, valueAnimation: true, formatter: p => pend[p.dataIndex] ? '' : short(Math.round(p.value))}},
+      {name: '待入帳', type: 'bar', stack: 'd', data: pend, barMaxWidth: 28, itemStyle: {color: orange, opacity: .35, borderRadius: [3, 3, 0, 0]}, ...g,
+        label: {show: !isPhone(), position: 'top', color: c.muted, fontSize: 11, valueAnimation: true, formatter: p => pend[p.dataIndex] ? short(got[p.dataIndex] + Math.round(p.value)) : ''}},
       maSeries(ma, blue),
     ],
   }, true);
   bindCalRange(ch, `year-${y}`, () => renderCalRangeSummary(months, got, pend, n, '全年配息', ch));
+  if (growing(g)) countUp($('#calSum [data-cu]'));
   ch.off('click'); ch.on('click', p => {
     if (p.componentType !== 'series' || !Number.isInteger(p.dataIndex)) return;
     calMonth = `${y}-${String(p.dataIndex + 1).padStart(2, '0')}`; calMode = 'day'; calSel = null; renderDivCal();
@@ -1860,6 +1863,7 @@ function renderDivWeek() {
   $('#calDetail').innerHTML = '';
   const ch = getChart('calChart'); if (!ch) return;
   const c = chartTheme(), orange = cssVar('--tblr-orange'), blue = cssVar('--tblr-blue'), ma = divMAWeek(weeks);
+  const g = growBar(ch, `week-${y}`, weeks.length, calRanges[`week-${y}`]?.start || 0);
   const md = k => `${+k.slice(5, 7)}/${+k.slice(8)}`;
   ch.setOption({
     animationDuration: 300,
@@ -1872,12 +1876,13 @@ function renderDivWeek() {
       axisLabel: {color: c.muted, interval: 0, hideOverlap: true, formatter: (k, i) => { const m = dayAdd(k, 3).slice(5, 7); return i === 0 || m !== dayAdd(weeks[i - 1], 3).slice(5, 7) ? `${+m}月` : ''; }}},   // 以星期四所在月份標示
     yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
     series: [
-      {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 12, itemStyle: {color: orange}},
-      {name: '待入帳', type: 'bar', stack: 'd', data: pend, barMaxWidth: 12, itemStyle: {color: orange, opacity: .35}},
+      {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 12, itemStyle: {color: orange}, ...g},
+      {name: '待入帳', type: 'bar', stack: 'd', data: pend, barMaxWidth: 12, itemStyle: {color: orange, opacity: .35}, ...g},
       maSeries(ma, blue),
     ],
   }, true);
   bindCalRange(ch, `week-${y}`, () => renderCalRangeSummary(weeks, got, pend, n, '全年配息', ch, 'week'));
+  if (growing(g)) countUp($('#calSum [data-cu]'));
   ch.off('click'); ch.on('click', p => {
     if (p.componentType !== 'series' || !Number.isInteger(p.dataIndex)) return;
     calMonth = dayAdd(weeks[p.dataIndex], 3).slice(0, 7); calMode = 'day'; calSel = null; renderDivCal();
@@ -1904,6 +1909,7 @@ function renderDivAll() {
   $('#calDetail').innerHTML = '';
   const ch = getChart('calChart'); if (!ch) return;
   const c = chartTheme(), orange = cssVar('--tblr-orange'), blue = cssVar('--tblr-blue'), ma = divMA(months);
+  const g = growBar(ch, 'all', months.length, calRanges.all?.start || 0);
   ch.setOption({
     animationDuration: 300,
     grid: {left: 4, right: 8, top: 36, bottom: 80, containLabel: true},
@@ -1915,12 +1921,13 @@ function renderDivAll() {
       axisLabel: {color: c.muted, hideOverlap: true, formatter: k => k.endsWith('-01') ? k.slice(0, 4) : `${+k.slice(5)}月`}},
     yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
     series: [
-      {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 18, itemStyle: {color: orange}},
-      {name: '待入帳', type: 'bar', stack: 'd', data: pend, barMaxWidth: 18, itemStyle: {color: orange, opacity: .35}},
+      {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 18, itemStyle: {color: orange}, ...g},
+      {name: '待入帳', type: 'bar', stack: 'd', data: pend, barMaxWidth: 18, itemStyle: {color: orange, opacity: .35}, ...g},
       maSeries(ma, blue),
     ],
   }, true);
   bindCalRange(ch, 'all', () => renderCalRangeSummary(months, got, pend, n, '累計配息', ch));
+  if (growing(g)) countUp($('#calSum [data-cu]'));
   ch.off('click'); ch.on('click', p => {
     if (p.componentType !== 'series' || !Number.isInteger(p.dataIndex)) return;
     calMonth = months[p.dataIndex]; calMode = 'day'; calSel = null; renderDivCal();
@@ -2027,6 +2034,7 @@ function renderProfitCal() {
   const summary = ch => renderProfitSummary(months, trade, paid, pending, counts, ch);
   summary(); const ch = getChart('profitChart'); if (!ch) return;
   const c = chartTheme(), red = cssVar('--tw-up'), green = cssVar('--tw-down'), orange = cssVar('--tblr-orange'), rangeKey = profitMode === 'all' ? 'profit-all' : `profit-year-${y}`;
+  const g = growBar(ch, rangeKey, months.length, calRanges[rangeKey]?.start || 0);
   ch.setOption({animationDuration: 300, grid: {left: 4, right: 8, top: 36, bottom: 80, containLabel: true},
     legend: {top: 0, textStyle: {color: c.muted, fontSize: 11}}, dataZoom: calDataZoom(rangeKey, c),
     tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'shadow'}, formatter: ps => {
@@ -2035,9 +2043,9 @@ function renderProfitCal() {
     xAxis: {type: 'category', data: months, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, hideOverlap: true, formatter: m => profitMode === 'all' && m.endsWith('-01') ? m.slice(0, 4) : `${+m.slice(5)}月`}},
     yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
     series: [
-      {name: '買賣損益', type: 'bar', stack: 'profit', barMaxWidth: 28, barMinHeight: 3, color: red, data: trade.map((v, i) => sellN[i] ? v : null), itemStyle: {color: p => p.value < 0 ? green : red}},
-      {name: '已入帳配息', type: 'bar', stack: 'profit', barMaxWidth: 28, data: paid.map((v, i) => paidN[i] ? v : null), itemStyle: {color: orange}},
-      {name: '待入帳配息', type: 'bar', stack: 'profit', barMaxWidth: 28, data: pending.map((v, i) => pendN[i] ? v : null), itemStyle: {color: orange, opacity: .35}},
+      {name: '買賣損益', type: 'bar', stack: 'profit', barMaxWidth: 28, barMinHeight: 3, color: red, data: trade.map((v, i) => sellN[i] ? v : null), itemStyle: {color: p => p.value < 0 ? green : red}, ...g},
+      {name: '已入帳配息', type: 'bar', stack: 'profit', barMaxWidth: 28, data: paid.map((v, i) => paidN[i] ? v : null), itemStyle: {color: orange}, ...g},
+      {name: '待入帳配息', type: 'bar', stack: 'profit', barMaxWidth: 28, data: pending.map((v, i) => pendN[i] ? v : null), itemStyle: {color: orange, opacity: .35}, ...g},
     ],
   }, true);
   bindCalRange(ch, rangeKey, () => summary(ch));
@@ -2639,6 +2647,15 @@ function baseTooltip(c) {
 const tipRow = (color, label, value, dashed) =>
   `<div style="display:flex;justify-content:space-between;gap:16px"><span>${color ? `<span class="legend-swatch" style="background:${color};${dashed ? 'height:2px' : ''}"></span>` : ''}${label}</span><b>${value}</b></div>`;
 
+// 長條圖進場（2026/12 使用者要求）：一根一根由下往上長、柱上的數字跟著跑（label valueAnimation）。
+// 同一張圖、同一個範圍重畫（例如每分鐘更新股價）不重播；換頁、換年份或模式才重播。n＝直條數、startPct＝拖曳條起點（%），延遲從畫面上第一根算起
+function growBar(ch, key, n = 0, startPct = 0) {
+  const again = ch.__growKey === key; ch.__growKey = key;
+  if (again || noMotion()) return {animationDuration: 300, animationDelay: 0};
+  const s = Math.floor(n * startPct / 100); ch.__growUntil = performance.now() + 1600;
+  return {animationDuration: 650, animationEasing: 'cubicOut', animationDelay: i => Math.max(0, Math.min((i - s) * 45, 900)), animationDurationUpdate: 300, animationDelayUpdate: 0};
+}
+const growing = o => o.animationDuration === 650;
 function getChart(id) {
   const el = document.getElementById(id);
   if (!window.echarts) {
@@ -2647,7 +2664,17 @@ function getChart(id) {
   }
   // 畫面重畫後 div 會換新的，舊圖表還綁在舊 div 上 → 先丟掉再重建，不然新 div 會是空白
   if (charts[id] && !charts[id].isDisposed() && charts[id].getDom() !== el) charts[id].dispose();
-  if (!charts[id] || charts[id].isDisposed()) { el.innerHTML = ''; charts[id] = echarts.init(el); }
+  if (!charts[id] || charts[id].isDisposed()) {
+    el.innerHTML = ''; const ch = charts[id] = echarts.init(el);
+    // ECharts 一 resize 就把正在播的動畫直接跳到結尾：大小沒變就不 resize；長條圖進場動畫播放中真的變了大小，調整後重播
+    const rz = ch.resize.bind(ch); ch.__w = el.clientWidth; ch.__h = el.clientHeight;
+    ch.resize = o => {
+      const d = ch.getDom(), w = d.clientWidth, h = d.clientHeight;
+      if (!o && w === ch.__w && h === ch.__h) return;
+      ch.__w = w; ch.__h = h;
+      if (ch.__growUntil > performance.now() && w && h) { const opt = ch.getOption(); rz(o); ch.clear(); ch.setOption(opt); } else rz(o);
+    };
+  }
   return charts[id];
 }
 
@@ -2709,9 +2736,9 @@ function renderCharts() {
       xAxis: {type: 'category', data: months, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false},
         axisLabel: {color: c.muted, hideOverlap: true, formatter: k => `${k.slice(2, 4)}/${+k.slice(5)}`}},
       yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
-      series: [{type: 'bar', data: months.map(k => byM[k] ? byM[k].amt : null), barMaxWidth: 14, barMinWidth: 2,
+      series: [{type: 'bar', data: months.map(k => byM[k] ? byM[k].amt : null), barMaxWidth: 14, barMinWidth: 2, ...growBar(bar, 'm-' + sym + months.length, months.length),
         itemStyle: {color: c.s2, borderRadius: [3, 3, 0, 0]},
-        label: {show: true, position: 'top', color: c.muted, fontSize: 11, formatter: p => p.dataIndex === lastIdx ? wan(p.value) : ''}}],
+        label: {show: true, position: 'top', color: c.muted, fontSize: 11, valueAnimation: true, formatter: p => p.dataIndex === lastIdx ? wan(Math.round(p.value)) : ''}}],
     }, true);
   }
 }
@@ -4100,6 +4127,7 @@ function applyEtfMode() {
   $('#ovPre').textContent = etfOpen ? `投資總覽・${SEC_NAME[secOf(sym)]}` : ovSec ? '' : '投資總覽';   // 列表頁上面已有「投資總覽」返回鍵
 }
 function showView(v) {
+  for (const k in charts) if (charts[k]) charts[k].__growKey = null;   // 換頁後長條圖進場動畫重播
   const m = /^etf-(.+)$/.exec(v || '');
   if (m) { const s = decodeURIComponent(m[1]).toUpperCase(); if (symbols().includes(s)) { sym = s; etfOpen = true; ovSec = secOf(s); } else etfOpen = false; }
   else if (!v || v === 'overview') { etfOpen = false; ovSec = null; }
