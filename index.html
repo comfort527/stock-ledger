@@ -3337,7 +3337,7 @@ function reinvestCalc() {
     const mv = q && shares > 0 ? Math.round(shares * q.price) : null;
     // 均價沿用平均成本法；含息只扣這批已入帳的配息，使用四捨五入前的精度計算
     const buyAvg = shares > 0 ? pC / pS : null, netAvg = shares > 0 ? (pC - paidDiv) / pS : null;
-    return {sy, q, shares, cost, buyAvg, netAvg, costLoan: Math.round(lC), costDiv: Math.round(dC), buyCost, loanBuy, divBuy, mv, unreal: mv != null ? mv - cost : null,
+    return {sy, q, shares, cost, buyAvg, netAvg, pS, pC, paidDiv, costLoan: Math.round(lC), costDiv: Math.round(dC), buyCost, loanBuy, divBuy, mv, unreal: mv != null ? mv - cost : null,
       div: Math.round(div), realized: Math.round(realized), n: list.filter(isPledgeFund).length};
   });
   const sum = k => items.reduce((a, x) => a + (x[k] || 0), 0);
@@ -3345,6 +3345,13 @@ function reinvestCalc() {
   const allLoans = loans.filter(l => l.broker === '元大證金' || l.broker === '群益證券' || l.amount > 0);
   const paidInt = allLoans.reduce((a, l) => a + loanPaidInterest(l), 0), accInt = allLoans.reduce((a, l) => a + (l.amount > 0 ? l.interest || 0 : 0), 0);
   const balance = loans.reduce((a, l) => a + (l.amount > 0 ? l.amount : 0), 0);
+  // 含息均價也算進借款利息（2026/12 使用者要求）：全部利息（已付＋目前累積）照各檔「用借款買進的金額」比例分攤，
+  // 配息滾入買的不分；含息均價＝（剩下成本－已入帳配息＋分到的利息）÷剩下股數
+  const loanAll = items.reduce((a, x) => a + x.loanBuy, 0), intAll = paidInt + accInt;
+  for (const x of items) {
+    x.intShare = loanAll ? intAll * x.loanBuy / loanAll : 0;
+    x.netAvg = x.shares > 0 ? (x.pC - x.paidDiv + x.intShare) / x.pS : null;
+  }
   const cost = sum('cost'), mv = sum('mv'), div = sum('div'), realized = sum('realized');
   const unreal = missing.length ? null : mv - cost;
   const gain = unreal == null ? null : unreal + div + realized;
@@ -3519,7 +3526,7 @@ function renderReinvest() {
       <div class="card-footer text-secondary small"><ul class="mb-0 ps-3">
         <li>這裡只算<b>用借來的錢買的股票</b>，還有<b>拿這些股票的配息再買的股票</b>；自己出錢買的不算。</li>
         <li><b>買入均價</b>：手上這些股票平均一股花多少錢。</li>
-        <li><b>含息均價</b>：把已經領到的配息扣回來後，平均一股等於花多少（借款利息沒扣）。</li>
+        <li><b>含息均價</b>：真正的回本價＝（花的錢－已經領到的配息＋借款利息）÷ 股數。利息照各檔用借款買進的金額比例分攤，配息滾入買的不分利息。</li>
         <li>同一檔股票有一部分是自己出錢買的：賣掉和領配息時，照兩邊的股數比例分開算。</li>
         <li><b>利息</b>：元大、群益所有借款（包括已還清的）已付的加上目前累積還沒付的。</li>
       </ul></div>
