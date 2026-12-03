@@ -888,8 +888,8 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
           <!-- 圖表 -->
           <div class="col-lg-6">
             <div class="card">
-              <div class="card-header"><h3 class="card-title">累積投入成本 vs 累積實收配息</h3></div>
-              <div class="card-body"><div id="chartCum" class="chart"></div></div>
+              <div class="card-header flex-wrap gap-1"><h3 class="card-title">累積投入成本 vs 累積實收配息</h3><div class="small text-secondary ms-md-auto" id="cumPayback"></div></div>
+              <div class="card-body"><div id="chartCum" class="chart"></div><div class="small text-secondary mt-2" id="cumNote"></div></div>
             </div>
           </div>
           <div class="col-lg-6">
@@ -2710,8 +2710,16 @@ function renderCharts() {
     for (const d of curDivs()) (ev[d.payDate] ||= {cost: 0, div: 0}).div += d.amount;
     const dates = Object.keys(ev).sort();
     if (dates.length && dates[dates.length - 1] < today()) { ev[today()] = {cost: 0, div: 0}; dates.push(today()); }
-    let a = 0, b = 0; const costS = [], divS = [];
-    for (const dt of dates) { a += ev[dt].cost; b += ev[dt].div; costS.push([dt, a]); divS.push([dt, b]); }
+    let a = 0, b = 0; const costS = [], divS = [], leftS = [];
+    for (const dt of dates) { a += ev[dt].cost; b += ev[dt].div; costS.push([dt, a]); divS.push([dt, b]); leftS.push([dt, Math.max(0, a - b)]); }
+    // 第三條線「還沒回收的本錢」＝累積投入成本－累積實收配息（2026/12 使用者要求）；下方註記照近 12 個月配息速度估幾年回本
+    const left = a - b, sh = heldShares(sym), y12 = curDivs().filter(d => d.payDate > dayAdd(today(), -365)).reduce((s2, d) => s2 + d.amount, 0);
+    const yrs = left > 0 && y12 > 0 ? left / y12 : null;
+    $('#cumNote').innerHTML = !dates.length ? '' : left <= 0 ? '<b class="up">已經完全回本</b>：累積配息已超過投入成本，手上的股票等於免費'
+      : `還沒回收 <b>${wan1(left)}</b>${sh > 0 ? `（每股 ${fmt(left / sh, 2)}）` : ''}`;
+    // 回本估計寫在標題旁（2026/12 使用者要求）
+    $('#cumPayback').innerHTML = !dates.length || left <= 0 ? '' : yrs != null
+      ? `近 12 個月配息 ${wan1(y12)}，照這速度約 <b class="text-body">${yrs < 1 ? '1 年內' : yrs.toFixed(1) + ' 年'}</b>（${new Date().getFullYear() + Math.ceil(yrs)} 年左右）回本` : '近 12 個月沒有配息，無法估回本時間';
     const line = (name, color, data) => ({
       name, type: 'line', step: 'end', data, showSymbol: false, symbolSize: 8,
       lineStyle: {width: 2, color}, itemStyle: {color, borderColor: c.surface, borderWidth: 2},
@@ -2725,11 +2733,12 @@ function renderCharts() {
       tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'line', lineStyle: {color: c.muted, type: 'dashed'}},
         formatter: ps => `<div style="margin-bottom:4px;color:${c.muted}">${ps[0].value[0]}</div>` +
           ps.map(p => tipRow(p.color, p.seriesName, fmt(p.value[1]))).join('') +
-          (ps.length === 2 && ps[0].value[1] ? `<div style="margin-top:4px;color:${c.muted}">${tipRow('', '配息回收比例', (ps[1].value[1] / ps[0].value[1] * 100).toFixed(1) + '%')}</div>` : '')},
+          (ps.length >= 2 && ps[0].value[1] ? `<div style="margin-top:4px;color:${c.muted}">${tipRow('', '配息回收比例', (ps[1].value[1] / ps[0].value[1] * 100).toFixed(1) + '%')}</div>` : '')},
       xAxis: {type: 'time', axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false},
         axisLabel: {color: c.muted, hideOverlap: true, formatter: {year: '{yyyy}', month: '{M}月', day: '{M}/{d}'}}, splitLine: {show: false}},
       yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
-      series: [line('累積投入成本', c.s1, costS), line('累積實收配息', c.s2, divS)],
+      series: [line('累積投入成本', c.s1, costS), line('累積實收配息', c.s2, divS),
+        {...line('還沒回收的本錢', cssVar('--tw-down'), leftS), areaStyle: undefined, lineStyle: {width: 2.5, color: cssVar('--tw-down')}}],
     }, true);
   }
 
