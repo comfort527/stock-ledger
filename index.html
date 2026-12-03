@@ -1720,8 +1720,9 @@ const etfCalDivs = () => divs.filter(d => isETF(d.symbol));
 let calMonth = today().slice(0, 7), calSel = null;
 let calMode = 'month';
 const calRanges = {};   // 各年度／全部期間各自記住拖曳範圍，重畫或返回圖表時不跳回全部
-function calDataZoom(key, c) {
-  return [{type: 'slider', xAxisIndex: 0, start: calRanges[key]?.start ?? 0, end: calRanges[key]?.end ?? 100,
+function calDataZoom(key, c, def) {
+  const r = calRanges[key], pos = r ? {start: r.start, end: r.end} : def ? {startValue: def[0], endValue: def[1]} : {start: 0, end: 100};
+  return [{type: 'slider', xAxisIndex: 0, ...pos,
     left: 40, right: 24, bottom: 12, height: 36, handleSize: '120%', moveHandleSize: 10,
     minValueSpan: 0, realtime: true, brushSelect: false, showDataShadow: false,
     borderColor: c.border, backgroundColor: c.surface, textStyle: {color: c.muted},
@@ -1729,7 +1730,7 @@ function calDataZoom(key, c) {
     fillerColor: 'rgba(32,107,196,.15)'}];
 }
 // 使用圖表實際顯示的月份索引統計，避免拖曳邊界四捨五入後，金額和直條對不上
-function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'month') {
+function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'month', full = null) {
   const wk = unit === 'week', yearOf = k => wk ? dayAdd(k, 3).slice(0, 4) : k.slice(0, 4);   // 週以星期四所在年份算
   const z = ch?.getOption().dataZoom?.[0];
   const start = Math.max(0, Math.round(z?.startValue ?? 0)), end = Math.min(months.length - 1, Math.round(z?.endValue ?? months.length - 1));
@@ -1739,8 +1740,10 @@ function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'mont
     const yy = yearOf(months[k]), amount = got[k] + pend[k];
     byYear[yy] = (byYear[yy] || 0) + amount; total += amount; pending += pend[k]; count += n[k];
   }
-  const label = start === 0 && end === months.length - 1 ? fullLabel : '區間配息';
+  const [f0, f1] = full || [0, months.length - 1], isFull = start === f0 && end === f1;
+  const label = isFull ? fullLabel : '區間配息';
   if (calMode === 'all') $('#calTitle').textContent = `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
+  else if (full) $('#calTitle').textContent = isFull ? `${calMonth.slice(0, 4)} 年` : wk ? `${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}` : `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
   $('#calSum').innerHTML = `<span>${label} <b class="text-body" data-cu>${fmt(total)}</b> 元（${count} 筆）</span>` +
     (pending ? `<span>其中待入帳 ${fmt(pending)}</span>` : '') +
     (wk ? `<span>${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}（${end - start + 1} 週）・平均每週 ${fmt(Math.round(total / (end - start + 1)))}</span>`
@@ -1806,26 +1809,30 @@ function divMA(months) {
 }
 const maSeries = (data, color) => ({name: MA_NAME, type: 'line', data, smooth: true, showSymbol: false, connectNulls: false, z: 3,
   lineStyle: {width: 2.5, color}, itemStyle: {color}});
+// 每月（2026/12 改成可拉長到全部期間）：從第一筆配息那年 1 月到今年（或選定那年）12 月都有直條，預設只顯示選定那一年，拖曳控制條可拉長
 function renderDivYear() {
-  const y = calMonth.slice(0, 4), t = today();
-  const got = Array(12).fill(0), pend = Array(12).fill(0), n = Array(12).fill(0);
-  for (const d of etfCalDivs()) if (d.payDate.startsWith(y)) { const k = +d.payDate.slice(5, 7) - 1; (d.payDate > t ? pend : got)[k] += d.amount; n[k]++; }
-  const months = Array.from({length: 12}, (_, i) => `${y}-${String(i + 1).padStart(2, '0')}`);
-  $('#calTitle').textContent = `${y} 年`;
-  renderCalRangeSummary(months, got, pend, n, '全年配息');
+  const y = calMonth.slice(0, 4), t = today(), list = etfCalDivs().filter(d => d.payDate);
+  const y0 = Math.min(+y, ...list.map(d => +d.payDate.slice(0, 4))), y1 = Math.max(+y, +t.slice(0, 4), ...list.map(d => +d.payDate.slice(0, 4)));
+  const months = []; for (let yy = y0; yy <= y1; yy++) for (let m = 1; m <= 12; m++) months.push(`${yy}-${String(m).padStart(2, '0')}`);
+  const idx = Object.fromEntries(months.map((k, i) => [k, i]));
+  const got = months.map(() => 0), pend = months.map(() => 0), n = months.map(() => 0);
+  for (const d of list) { const k = idx[d.payDate.slice(0, 7)]; (d.payDate > t ? pend : got)[k] += d.amount; n[k]++; }
+  const yr = [idx[`${y}-01`], idx[`${y}-12`]];
+  renderCalRangeSummary(months, got, pend, n, '全年配息', null, 'month', yr);
   $('#calDetail').innerHTML = '';
   const ch = getChart('calChart'); if (!ch) return;
   const c = chartTheme(), orange = cssVar('--tblr-orange'), blue = cssVar('--tblr-blue'), ma = divMA(months);
   const short = v => v >= 10000 ? (v / 10000).toFixed(1) + '萬' : v ? fmt(v) : '';
-  const g = growBar(ch, `year-${y}`, 12, calRanges[`year-${y}`]?.start || 0);
+  const zs = calRanges.mon ? Math.floor(months.length * calRanges.mon.start / 100) : yr[0];
+  const g = growBar(ch, `year-${y}`, months.length, zs / months.length * 100);
   ch.setOption({
     animationDuration: 300,
     grid: {left: 4, right: 8, top: 36, bottom: 80, containLabel: true},
-    dataZoom: calDataZoom(`year-${y}`, c),
+    dataZoom: calDataZoom('mon', c, yr),
     tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'shadow', shadowStyle: {color: c.border, opacity: .4}},
-      formatter: ps => { const k = ps[0].dataIndex; return `<div style="color:${c.muted};margin-bottom:4px">${y} 年 ${k + 1} 月</div>` + tipRow(orange, '已入帳', fmt(got[k])) + (pend[k] ? tipRow(c.muted, '待入帳', fmt(pend[k])) : '') + tipRow('', `合計（${n[k]} 筆）`, fmt(got[k] + pend[k])) + (ma[k] != null ? tipRow(blue, MA_NAME, fmt(ma[k])) : ''); }},
+      formatter: ps => { const k = ps[0].dataIndex, [yy, mm] = months[k].split('-'); return `<div style="color:${c.muted};margin-bottom:4px">${yy} 年 ${+mm} 月</div>` + tipRow(orange, '已入帳', fmt(got[k])) + (pend[k] ? tipRow(c.muted, '待入帳', fmt(pend[k])) : '') + (ma[k] != null ? tipRow(blue, MA_NAME, fmt(ma[k])) : ''); }},
     legend: {top: 0, left: 0, data: [MA_NAME], textStyle: {color: c.muted}, itemHeight: 3},
-    xAxis: {type: 'category', data: months, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, formatter: k => `${+k.slice(5)}月`}},
+    xAxis: {type: 'category', data: months, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, hideOverlap: true, formatter: k => k.endsWith('-01') ? `${k.slice(2, 4)}年1月` : `${+k.slice(5)}月`}},
     yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
     series: [
       {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 28, itemStyle: {color: orange, borderRadius: 0}, ...g,
@@ -1835,11 +1842,11 @@ function renderDivYear() {
       maSeries(ma, blue),
     ],
   }, true);
-  bindCalRange(ch, `year-${y}`, () => renderCalRangeSummary(months, got, pend, n, '全年配息', ch));
+  bindCalRange(ch, 'mon', () => renderCalRangeSummary(months, got, pend, n, '全年配息', ch, 'month', yr));
   if (growing(g)) countUp($('#calSum [data-cu]'));
   ch.off('click'); ch.on('click', p => {
     if (p.componentType !== 'series' || !Number.isInteger(p.dataIndex)) return;
-    calMonth = `${y}-${String(p.dataIndex + 1).padStart(2, '0')}`; calMode = 'day'; calSel = null; renderDivCal();
+    calMonth = months[p.dataIndex]; calMode = 'day'; calSel = null; renderDivCal();
   });
   ch.resize();
 }
@@ -1855,28 +1862,31 @@ function divMAWeek(weeks) {
   for (let k = first; k <= last; k = dayAdd(k, 7)) { sum += tot[k] || 0; avg[k] = Math.round(sum / ++n); }
   return weeks.map(k => avg[k] ?? null);
 }
+// 每週（2026/12 改成可拉長到全部期間）：從第一筆配息那年第 1 週到今年（或選定那年）最後一週，預設只顯示選定那一年
 function renderDivWeek() {
-  const y = calMonth.slice(0, 4), t = today(), weeks = [];
-  for (let k = wkMon(`${y}-01-04`); dayAdd(k, 3).slice(0, 4) === y; k = dayAdd(k, 7)) weeks.push(k);
+  const y = calMonth.slice(0, 4), t = today(), weeks = [], ys = etfCalDivs().filter(d => d.payDate).map(d => +d.payDate.slice(0, 4));
+  const y0 = Math.min(+y, ...ys), y1 = Math.max(+y, +t.slice(0, 4), ...ys);
+  for (let k = wkMon(`${y0}-01-04`); +dayAdd(k, 3).slice(0, 4) <= y1; k = dayAdd(k, 7)) weeks.push(k);
+  const inY = weeks.map((w, i) => dayAdd(w, 3).slice(0, 4) === y ? i : -1).filter(i => i >= 0), yr = [inY[0], inY[inY.length - 1]];
   const idx = Object.fromEntries(weeks.map((w, i) => [w, i]));
   const got = weeks.map(() => 0), pend = weeks.map(() => 0), n = weeks.map(() => 0);
   for (const d of etfCalDivs()) { if (!d.payDate) continue; const i = idx[wkMon(d.payDate)]; if (i == null) continue; (d.payDate > t ? pend : got)[i] += d.amount; n[i]++; }
-  $('#calTitle').textContent = `${y} 年`;
-  renderCalRangeSummary(weeks, got, pend, n, '全年配息', null, 'week');
+  renderCalRangeSummary(weeks, got, pend, n, '全年配息', null, 'week', yr);
   $('#calDetail').innerHTML = '';
   const ch = getChart('calChart'); if (!ch) return;
   const c = chartTheme(), orange = cssVar('--tblr-orange'), blue = cssVar('--tblr-blue'), ma = divMAWeek(weeks);
-  const g = growBar(ch, `week-${y}`, weeks.length, calRanges[`week-${y}`]?.start || 0);
+  const zs = calRanges.wk ? Math.floor(weeks.length * calRanges.wk.start / 100) : yr[0];
+  const g = growBar(ch, `week-${y}`, weeks.length, zs / weeks.length * 100);
   const md = k => `${+k.slice(5, 7)}/${+k.slice(8)}`;
   ch.setOption({
     animationDuration: 300,
     grid: {left: 4, right: 8, top: 36, bottom: 80, containLabel: true},
     legend: {top: 0, left: 0, data: [MA_NAME], textStyle: {color: c.muted}, itemHeight: 3},
-    dataZoom: calDataZoom(`week-${y}`, c),
+    dataZoom: calDataZoom('wk', c, yr),
     tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'shadow', shadowStyle: {color: c.border, opacity: .4}},
       formatter: ps => { const k = ps[0].dataIndex, w = weeks[k]; return `<div style="color:${c.muted};margin-bottom:4px">${md(w)}～${md(dayAdd(w, 6))} 這週</div>` + tipRow(orange, '已入帳', fmt(got[k])) + (pend[k] ? tipRow(c.muted, '待入帳', fmt(pend[k])) : '') + tipRow('', `合計（${n[k]} 筆）`, fmt(got[k] + pend[k])) + (ma[k] != null ? tipRow(blue, MA_NAME, fmt(ma[k])) : ''); }},
     xAxis: {type: 'category', data: weeks, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false},
-      axisLabel: {color: c.muted, interval: 0, hideOverlap: true, formatter: (k, i) => { const m = dayAdd(k, 3).slice(5, 7); return i === 0 || m !== dayAdd(weeks[i - 1], 3).slice(5, 7) ? `${+m}月` : ''; }}},   // 以星期四所在月份標示
+      axisLabel: {color: c.muted, interval: 0, hideOverlap: true, formatter: (k, i) => { const m = dayAdd(k, 3).slice(5, 7); return i === 0 || m !== dayAdd(weeks[i - 1], 3).slice(5, 7) ? (m === '01' ? `${dayAdd(k, 3).slice(2, 4)}年1月` : `${+m}月`) : ''; }}},   // 以星期四所在月份標示
     yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
     series: [
       {name: '已入帳', type: 'bar', stack: 'd', data: got, barMaxWidth: 12, itemStyle: {color: orange}, ...g},
@@ -1884,7 +1894,7 @@ function renderDivWeek() {
       maSeries(ma, blue),
     ],
   }, true);
-  bindCalRange(ch, `week-${y}`, () => renderCalRangeSummary(weeks, got, pend, n, '全年配息', ch, 'week'));
+  bindCalRange(ch, 'wk', () => renderCalRangeSummary(weeks, got, pend, n, '全年配息', ch, 'week', yr));
   if (growing(g)) countUp($('#calSum [data-cu]'));
   ch.off('click'); ch.on('click', p => {
     if (p.componentType !== 'series' || !Number.isInteger(p.dataIndex)) return;
@@ -1939,6 +1949,12 @@ function renderDivAll() {
 }
 $('#calSum').addEventListener('click', e => {
   const b = e.target.closest('[data-cal-year]'); if (!b) return;
+  if (calMode === 'month' || calMode === 'week') {   // 每月／每週：直接切到那一年（標題、全年配息跟著換）
+    const focused = document.activeElement === b;
+    calMonth = `${b.dataset.calYear}-01`; delete calRanges.mon; delete calRanges.wk; renderDivCal();
+    if (focused) $('#calSum').querySelector(`[data-cal-year="${b.dataset.calYear}"]`)?.focus({preventScroll: true});
+    return;
+  }
   const ch = getChart('calChart'); if (!ch) return;
   const months = ch.getOption().xAxis[0].data, indices = months.map((m, i) => m.startsWith(b.dataset.calYear) ? i : -1).filter(i => i >= 0);
   if (!indices.length) return;
@@ -1952,9 +1968,9 @@ $('#calMode').addEventListener('click', e => {
   if (calMode === 'all') delete calRanges.all;   // 再按全部期間，就還原完整時間範圍
   renderDivCal();
 });
-$('#calPrev').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number), d = calMode === 'month' || calMode === 'week' ? new Date(y - 1, m - 1, 1) : new Date(y, m - 2, 1); calMonth = localDate(d).slice(0, 7); renderDivCal(); });
-$('#calNext').addEventListener('click', () => { const [y, m] = calMonth.split('-').map(Number), d = calMode === 'month' || calMode === 'week' ? new Date(y + 1, m - 1, 1) : new Date(y, m, 1); calMonth = localDate(d).slice(0, 7); renderDivCal(); });
-$('#calToday').addEventListener('click', () => { calMonth = today().slice(0, 7); calSel = null; renderDivCal(); });
+$('#calPrev').addEventListener('click', () => { delete calRanges.mon; delete calRanges.wk; const [y, m] = calMonth.split('-').map(Number), d = calMode === 'month' || calMode === 'week' ? new Date(y - 1, m - 1, 1) : new Date(y, m - 2, 1); calMonth = localDate(d).slice(0, 7); renderDivCal(); });
+$('#calNext').addEventListener('click', () => { delete calRanges.mon; delete calRanges.wk; const [y, m] = calMonth.split('-').map(Number), d = calMode === 'month' || calMode === 'week' ? new Date(y + 1, m - 1, 1) : new Date(y, m, 1); calMonth = localDate(d).slice(0, 7); renderDivCal(); });
+$('#calToday').addEventListener('click', () => { delete calRanges.mon; delete calRanges.wk; calMonth = today().slice(0, 7); calSel = null; renderDivCal(); });
 $('#calGrid').addEventListener('click', e => { const c = e.target.closest('[data-day]'); if (c) { calSel = calSel === c.dataset.day ? null : c.dataset.day; renderDivCal(); } });
 $('#calGrid').addEventListener('keydown', e => { const c = e.target.closest('[data-day]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 // ===== 個股獲利日曆：賣出日的已實現損益＋入帳日的配息，不含 ETF／未實現損益 =====
