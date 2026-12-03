@@ -3529,6 +3529,14 @@ function renderReinvest() {
     ${statCard(card, 'scale', r.net == null ? 'blue' : r.net >= 0 ? 'red' : 'green', '扣利息後淨賺', signedFmt(r.net),
       r.net == null ? '等股價載入' : `價差 ${signedFmt(r.unreal + r.realized)}＋配息 ${fmt(r.div)}－利息 ${fmt(r.interest)}`)}
     <div class="col-12"><div class="card">
+      <div class="card-header"><h3 class="card-title"><i class="ti ti-coin me-1"></i>借款每月淨收益</h3></div>
+      <div class="card-body">
+        <div class="d-flex flex-wrap gap-3 small mb-2" id="rvMonthSum"></div>
+        <div id="rvMonthChart" class="chart" style="height:260px"></div>
+        <div class="small text-secondary mt-1">每月淨收益＝質押部位那個月入帳的配息－那個月的借款利息。利息依每筆借款每天的餘額×年利率推算各月，總數對齊券商的已付＋目前累積利息；不含股價漲跌（含股價的看上面「扣利息後淨賺」）。</div>
+      </div>
+    </div></div>
+    <div class="col-12"><div class="card">
       <div class="card-header"><h3 class="card-title">用借款買的股票</h3></div>
       <div class="table-responsive"><table class="table table-vcenter card-table num-table mb-0">
         <thead><tr><th style="text-align:left">代號</th><th>張數</th><th>成本</th><th class="d-none d-md-table-cell">買入均價</th><th class="d-none d-md-table-cell">含息均價</th><th class="d-none d-lg-table-cell">其中配息滾入</th><th class="d-none d-lg-table-cell">分到利息</th><th>市值</th><th>損益</th><th class="d-none d-md-table-cell">配息</th></tr></thead>
@@ -3544,7 +3552,63 @@ function renderReinvest() {
       </ul></div>
     </div></div>
   </div>`;
+  drawReinvestMonthly(r);
 }
+// 借款每月淨收益（2026/12 使用者要求）：質押部位每月入帳配息（依除息前持股比例，同 reinvestCalc）－每月借款利息
+// 利息：每筆質押借款逐日 餘額×年利率÷365 分到各月，再等比例調整到總數＝券商的已付＋目前累積（r.interest）
+function reinvestMonthly(r) {
+  const t0 = today(), divM = {}, intM = {};
+  for (const sy of new Set(txs.filter(isPledgeFund).map(t => t.symbol))) {
+    const list = txs.filter(t => t.symbol === sy).sort((a, b) => a.date.localeCompare(b.date) || (isSell(a) - isSell(b)));
+    for (const d of divs) {
+      if (d.symbol !== sy || d.payDate > t0) continue;
+      const cut = d.exDate || d.payDate; let ps = 0, all = 0;
+      for (const t of list) if (t.date < cut) {
+        if (isSell(t)) { const fr = all ? ps / all : 0; ps -= t.shares * fr; all -= t.shares; }
+        else { all += t.shares; if (isPledgeFund(t)) ps += t.shares; }
+      }
+      if (all > 0 && ps > 0) { const m = d.payDate.slice(0, 7); divM[m] = (divM[m] || 0) + d.amount * ps / all; }
+    }
+  }
+  for (const l of loans) {
+    const start = l.startDate || isoOf(l.startNote); if (!start || !l.rate) continue;
+    const rs = repays.filter(x => x.loanId === l.id && x.principal > 0 && x.date && !x.due).sort((a, b) => a.date.localeCompare(b.date));
+    let bal = Math.max(l.origAmount || 0, (l.amount || 0) + rs.reduce((a, x) => a + x.principal, 0)); if (!(bal > 0)) continue;
+    const end = l.amount > 0 ? t0 : (isoOf(l.closedNote) || (rs.length ? rs[rs.length - 1].date : t0));
+    let ri = 0;
+    for (let d = start; d < end; d = dayAdd(d, 1)) {
+      while (ri < rs.length && rs[ri].date <= d) bal -= rs[ri++].principal;
+      if (bal > 0) { const m = d.slice(0, 7); intM[m] = (intM[m] || 0) + bal * l.rate / 100 / 365; }
+    }
+  }
+  const est = Object.values(intM).reduce((a, v) => a + v, 0), k = est > 0 && r.interest > 0 ? r.interest / est : 1;
+  const keys = Object.keys({...divM, ...intM}).filter(m => m <= t0.slice(0, 7)).sort();
+  if (!keys.length) return [];
+  const months = []; for (let m = keys[0]; m <= keys[keys.length - 1]; m = addMonths(m + '-01', 1).slice(0, 7)) months.push(m);
+  return months.map(m => { const dv = Math.round(divM[m] || 0), it = Math.round((intM[m] || 0) * k); return {m, div: dv, int: it, net: dv - it}; });
+}
+function drawReinvestMonthly(r) {
+  const rows = reinvestMonthly(r), el = $('#rvMonthChart'); if (!el) return;
+  if (!rows.length) { el.innerHTML = '<div class="chart-msg h-100">還沒有資料</div>'; return; }
+  const cur = today().slice(0, 7), done = rows.filter(x => x.m < cur);   // 這個月還沒過完，平均不算它
+  const avg = list => list.length ? Math.round(list.reduce((a, x) => a + x.net, 0) / list.length) : null;
+  const sg = v => v == null ? '—' : `<b class="${upDown(v)}">${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(v))}</b>`;
+  $('#rvMonthSum').innerHTML = `<span>近 3 個月平均 ${sg(avg(done.slice(-3)))}</span><span>近 12 個月平均 ${sg(avg(done.slice(-12)))}</span><span>累計 ${sg(rows.reduce((a, x) => a + x.net, 0))}</span>`;
+  const ch = getChart('rvMonthChart'); if (!ch) return;
+  const c = chartTheme(), up = cssVar('--tw-up'), down = cssVar('--tw-down'), g = growBar(ch, 'rv-month-' + rows.length, rows.length, 0);
+  ch.setOption({
+    animationDuration: 300, grid: {left: 4, right: 8, top: 16, bottom: 4, containLabel: true},
+    tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'shadow', shadowStyle: {color: c.border, opacity: .4}},
+      formatter: ps => { const x = rows[ps[0].dataIndex];
+        return `<div style="color:${c.muted};margin-bottom:4px">${x.m.replace('-', '/')}${x.m === cur ? '（還沒過完）' : ''}</div>` + tipRow(c.s2, '配息', fmt(x.div)) + tipRow(c.muted, '利息', '−' + fmt(x.int)) + tipRow(x.net >= 0 ? up : down, '淨收益', (x.net > 0 ? '+' : x.net < 0 ? '−' : '') + fmt(Math.abs(x.net))); }},
+    xAxis: {type: 'category', data: rows.map(x => x.m), axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, hideOverlap: true, formatter: k => `${k.slice(2, 4)}/${+k.slice(5)}`}},
+    yAxis: {type: 'value', axisLabel: {color: c.muted, formatter: wanAxis}, splitLine: {lineStyle: {color: c.border}}},
+    series: [{name: '淨收益', type: 'bar', data: rows.map(x => ({value: x.net, itemStyle: {color: x.net >= 0 ? up : down, opacity: x.m === cur ? .45 : 1, borderRadius: x.net >= 0 ? [3, 3, 0, 0] : [0, 0, 3, 3]}})), barMaxWidth: 18, ...g,
+      label: {show: !isPhone(), position: 'top', color: c.muted, fontSize: 10, valueAnimation: true, formatter: p => p.dataIndex >= rows.length - 6 ? wan(Math.round(p.value)) : ''}}],
+  }, true);
+  ch.resize();
+}
+
 
 function renderPledge() {
   const detail = pledgeBroker != null, sec = detail ? 'loan' : pledgeSection;
