@@ -1628,6 +1628,12 @@ function load() {
         }
         if ((d.c54 == null || d.c54 === '') && k in C54_2025) { d.c54 = C54_2025[k]; fixed = true; }
       }
+      // 00878 兩筆 54C 照通知書更正（只在還是舊的錯值時才改）
+      const C54_FIX = {'00878|2025-03-18': [26812, 26821], '00878|2025-06-13': [16510, 16444]};
+      for (const d of divs) {
+        const v = C54_FIX[d.symbol + '|' + d.payDate];
+        if (v && Number(d.c54) === v[0]) { d.c54 = v[1]; fixed = true; }
+      }
       // 006208 2026/12/10 配息（通知書有、帳本漏記）
       if (!divs.some(d => d.symbol === '006208' && d.payDate === '2026-12-10')) { divs.push({id: uid(), symbol: '006208', payDate: '2026-12-10', amount: 7750, c54: 0, perShare: 3.88, exDate: '2026-11-17'}); fixed = true; }
       // 配股拿到的零股記成成本 0 的買進：美時 39 股（10/05）、神達 200 股（10/08）
