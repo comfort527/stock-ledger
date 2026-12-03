@@ -3514,19 +3514,18 @@ function renderReinvest() {
         <span class="text-nowrap">分到利息 <b class="text-body">${x.intShare ? fmt(Math.round(x.intShare)) : '0'}</b></span>
       </div></td></tr>`).join('');
   $('#reinvestWrap').innerHTML = `<div class="row row-cards">
-    ${statCard(card, 'coins', 'blue', '投入成本（借款）', fmt(r.costLoan), `借款餘額 ${fmt(r.balance)}・已用 ${r.balance ? (r.costLoan / r.balance * 100).toFixed(1) : 0}%`)}
-    ${statCard(card, 'chart-line', 'blue', '目前市值', r.missing.length ? '—' : fmt(r.mv), r.missing.length ? `${r.missing.map(x => esc(x.sy)).join('、')} 還沒抓到股價` : `未實現 ${signedFmt(r.unreal)}`)}
-    ${statCard(card, 'coin', 'orange', '領到配息', fmt(r.div), `${r.costDiv ? `配息滾入 ${fmt(r.costDiv)}（再買進的股票成本）<br>` : ''}利息成本 ${fmt(r.interest)}（已付 ${fmt(r.paidInt)}＋目前 ${fmt(r.accInt)}）`)}
-    ${statCard(card, 'scale', r.net == null ? 'blue' : r.net >= 0 ? 'red' : 'green', '扣利息後淨賺', signedFmt(r.net),
-      r.net == null ? '等股價載入' : `價差 ${signedFmt(r.unreal + r.realized)}＋配息 ${fmt(r.div)}－利息 ${fmt(r.interest)}`)}
     <div class="col-12"><div class="card">
       <div class="card-header"><h3 class="card-title"><i class="ti ti-coin me-1"></i>借款每月淨收益</h3></div>
       <div class="card-body">
         <div class="d-flex flex-wrap gap-3 small mb-2" id="rvMonthSum"></div>
         <div id="rvMonthChart" class="chart" style="height:260px"></div>
-        <div class="small text-secondary mt-1">每月淨收益＝質押部位那個月入帳的配息－那個月的借款利息。利息依每筆借款每天的餘額×年利率推算各月，總數對齊券商的已付＋目前累積利息；不含股價漲跌（含股價的看上面「扣利息後淨賺」）。</div>
       </div>
     </div></div>
+    ${statCard(card, 'coins', 'blue', '投入成本（借款）', fmt(r.costLoan), `借款餘額 ${fmt(r.balance)}・已用 ${r.balance ? (r.costLoan / r.balance * 100).toFixed(1) : 0}%`)}
+    ${statCard(card, 'chart-line', 'blue', '目前市值', r.missing.length ? '—' : fmt(r.mv), r.missing.length ? `${r.missing.map(x => esc(x.sy)).join('、')} 還沒抓到股價` : `未實現 ${signedFmt(r.unreal)}`)}
+    ${statCard(card, 'coin', 'orange', '領到配息', fmt(r.div), `${r.costDiv ? `配息滾入 ${fmt(r.costDiv)}（再買進的股票成本）<br>` : ''}利息成本 ${fmt(r.interest)}（已付 ${fmt(r.paidInt)}＋目前 ${fmt(r.accInt)}）`)}
+    ${statCard(card, 'scale', r.net == null ? 'blue' : r.net >= 0 ? 'red' : 'green', '扣利息後淨賺', signedFmt(r.net),
+      r.net == null ? '等股價載入' : `價差 ${signedFmt(r.unreal + r.realized)}＋配息 ${fmt(r.div)}－利息 ${fmt(r.interest)}`)}
     <div class="col-12"><details class="card rv-fold" id="rvStocks"${rvOpen ? ' open' : ''}>
       <summary class="card-header" style="cursor:pointer"><h3 class="card-title">用借款買的股票 <span class="small fw-normal text-secondary ms-1">${r.items.filter(x => x.shares > 0).length} 檔</span></h3><i class="ti ti-chevron-down ms-auto text-secondary rv-chev"></i></summary>
       <div class="table-responsive"><table class="table table-vcenter card-table num-table mb-0">
