@@ -1565,7 +1565,7 @@ function load() {
       if ((data.poolSeedVer || 0) < POOL_SEED_VER) { const sp = seedPools(); for (const k in sp) { if (!pools[k]) pools[k] = sp[k]; else if (pools[k].creditLimit == null && sp[k].creditLimit) { pools[k].creditLimit = sp[k].creditLimit; pools[k].creditDate = sp[k].creditDate; } } fixed = true; }
       // 2026 年配息的 54C（2026/12 依 Gmail 的配息通知書補上；只補還沒填的，不改使用者自己填過的）
       // 個股 6 筆找不到通知書（億而得、瑞軒、綠界、立積、台半、智通），用「實收＋10 元匯費」推算，標 c54Est
-      const C54_2026 = {'0056|2026-11-11': 17304, '00919|2026-04-14': 0, '00919|2026-07-13': 0, '00919|2026-10-15': 0, '00929|2026-10-16': 0, '00929|2026-11-16': 0,
+      const C54_2026 = {'0056|2026-11-11': 17304, '00712|2026-01-14': 0, '00712|2026-04-15': 0, '00919|2026-04-14': 0, '00919|2026-07-13': 0, '00919|2026-10-15': 0, '00929|2026-10-16': 0, '00929|2026-11-16': 0,
         '00400A|2026-07-31': 0, '00400A|2026-08-31': 0, '00400A|2026-10-05': 0, '00400A|2026-11-05': 0, '00400A|2026-12-02': 0, '00406A|2026-11-27': 0, '006208|2026-08-10': 0,
         '2301|2026-04-24': 3000, '4951|2026-07-02': 9000, '3515|2026-07-22': 11001, '6191|2026-07-29': 2600, '2609|2026-08-05': 20000, '3060|2026-08-10': 0,
         '2352|2026-08-21': 6000, '6411|2026-08-25': 4432, '3548|2026-08-25': 1000, '1795|2026-10-05': 8085, '3706|2026-10-08': 8000};
@@ -1817,6 +1817,7 @@ function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'mont
     byYear[yy] = (byYear[yy] || 0) + amount; total += amount; pending += pend[k]; count += n[k];
   }
   const [f0, f1] = full || [0, months.length - 1], isFull = start === f0 && end === f1;
+  const oneYear = yearOf(months[start]) === yearOf(months[end]) ? yearOf(months[start]) : null;
   const label = isFull ? fullLabel : '區間配息';
   if (calMode === 'all') $('#calTitle').textContent = `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
   else if (full) $('#calTitle').textContent = isFull ? `${calMonth.slice(0, 4)} 年` : wk ? `${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}` : `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
@@ -1824,9 +1825,22 @@ function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'mont
     (pending ? `<span>其中待入帳 ${fmt(pending)}</span>` : '') +
     (wk ? `<span>${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}（${end - start + 1} 週）・平均每週 ${fmt(Math.round(total / (end - start + 1)))}</span>`
       : `<span>${months[start].replace('-', '/')}～${months[end].replace('-', '/')}（${end - start + 1} 個月）・平均每月 ${fmt(Math.round(total / (end - start + 1)))}</span>`) +
+    (oneYear ? calYearTax(oneYear) : '') +
     '<div class="d-flex flex-wrap gap-2 w-100" aria-label="各年度區間配息">' + Object.entries(byYear).sort().map(([yy, amount]) =>
       `<button type="button" class="cal-year" data-cal-year="${yy}" title="顯示 ${yy} 年" style="--cal-year-color:var(--tblr-${colors[+yy % colors.length]})">${yy}：<b>${wan(amount)}</b></button>`).join('') +
     `</div><span class="ms-auto">點直條看那${wk ? '週所在月份' : '個月'}的每日日曆</span>`;
+}
+// 看單一年度時（每月／每週選定那年，或全部期間點年份按鈕），顯示那年 ETF 配息的 54C 股利所得與可抵減稅額（8.5%，上限 8 萬）
+// 依發放日算年度；債券 ETF（代號 B／D 結尾）是利息所得，本來就沒有 54C，不算「沒填」；還沒入帳的另外標
+function calYearTax(y) {
+  let c54 = 0, miss = 0, wait = 0; const t = today();
+  for (const d of etfCalDivs()) {
+    if (!d.payDate?.startsWith(y) || /\d[BD]$/.test(d.symbol)) continue;
+    if (d.c54 == null || d.c54 === '') { if (d.payDate > t) wait++; else miss++; } else c54 += +d.c54;
+  }
+  if (!c54 && !miss && !wait) return '';
+  return `<span class="w-100 cal-tax">${y} 年 54C 股利所得 <b class="text-body">${fmt(c54)}</b> 元・可抵減稅額（估）<b class="text-body">${fmt(Math.min(Math.round(c54 * TAX_CREDIT), 80000))}</b> 元` +
+    (miss ? `<span class="text-warning">（${miss} 筆沒填 54C，偏低）</span>` : '') + (wait ? `<span class="text-secondary">（${wait} 筆待入帳還沒有 54C）</span>` : '') + '</span>';
 }
 function bindCalRange(ch, key, updateSummary) {
   ch.off('datazoom');
