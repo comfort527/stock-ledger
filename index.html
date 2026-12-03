@@ -520,7 +520,10 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 }
 .rv-fold>summary{list-style:none}.rv-fold>summary::-webkit-details-marker{display:none}.rv-fold .rv-chev{transition:transform .15s}.rv-fold[open] .rv-chev{transform:rotate(180deg)}.rv-fold:not([open])>summary{border-bottom:0}
 /* 獲利淨值四格（只在手機顯示） */
-.as-tiles{display:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+/* 2026/12 使用者要求電腦版也改成四格、不放文字摘要與說明 */
+.as-tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#assetsSummary,#assetsHelp{display:none!important}
+@media (min-width:768px){.as-tiles{gap:10px}.as-tile{padding:8px 6px}.as-tile .k{font-size:13px}.as-tile .v{font-size:1.25rem}}
 .as-tile{border:1px solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary);border-radius:12px;padding:5px 2px;min-width:0;text-align:center}
 .as-tile .k{font-size:11.5px;letter-spacing:-.3px;color:var(--tblr-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .as-tile .v{font-size:clamp(.8rem,3.6vw,1.05rem);letter-spacing:-.2px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -530,8 +533,6 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 @media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
   #homeWrap{display:flex;flex-direction:column}
   #homeWrap>#remindBanner{order:0}#homeWrap>#todayCard{order:1}#homeWrap>#assetsCard{order:2;margin-top:0!important;margin-bottom:.75rem}#homeWrap>#riskCard{order:3}#homeWrap>#secCards{order:4}
-  #assetsSummary,#assetsHelp{display:none!important}
-  #assetsTiles{display:grid}
 }
 /* ===== 森林小徑配色（2026/12 使用者選定，宮崎駿風格：苔綠主色、羊皮紙底、陶土紅＝賺、青綠＝賠；圖表線維持河水藍與琥珀）=====
    用 :root[data-bs-theme=…] 提高優先度蓋過 Tabler 與前面的預設色；背景是樹葉縫隙透下來的光（深色＝螢火蟲） */
