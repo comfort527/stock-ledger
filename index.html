@@ -95,7 +95,6 @@ body{font-feature-settings:"tnum"}
   .bnav-more a.on{background:rgba(var(--tblr-primary-rgb),.1);color:var(--tblr-primary);font-weight:600}
   .bnav-more a .ti{font-size:1.2rem;color:var(--tblr-secondary)}
   #toastWrap{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}
-  body .qa-fab{bottom:calc(76px + env(safe-area-inset-bottom,0px))}   /* 浮在底部導覽列上方 */
   .sort-bar .stock-search{flex:1 1 100%;max-width:none}
 }
 /* 各檔卡片：左邊色帶（含息報酬賺＝紅、賠＝綠）、漲跌幅小標籤、數字放進淺灰區塊 */
@@ -172,7 +171,6 @@ button.sym-chip .rows{border-top:0;background:var(--tblr-bg-surface-secondary);b
   .bnav button .ti{font-size:1.2rem;padding:3px 10px}
   body{padding-bottom:calc(46px + env(safe-area-inset-bottom,0px))}
   #toastWrap{bottom:calc(56px + env(safe-area-inset-bottom,0px))!important}
-  body .qa-fab{bottom:calc(52px + env(safe-area-inset-bottom,0px));width:44px;height:44px;font-size:1.35rem}
   /* 功能鍵佔整排、靠左；首頁三個方塊改成圖示和文字排一排，省高度 */
   #ovActs.acts-tiles .btn{flex-direction:row;justify-content:center;gap:10px;padding:7px 8px}
   #ovActs.acts-tiles .btn .ti{width:32px;height:32px;font-size:1.2rem}
@@ -290,7 +288,6 @@ header.navbar>.container-xl{position:relative;z-index:1}
     -webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border:1px solid rgba(255,255,255,.55);box-shadow:0 14px 36px rgba(15,23,42,.22)}
   body{padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
   #toastWrap{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
-  body .qa-fab{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
   [data-bs-theme=dark] .bnav{background:linear-gradient(135deg,rgba(44,50,62,.72),rgba(22,26,34,.6));border-color:rgba(255,255,255,.14);border-top-color:rgba(255,255,255,.24);
     box-shadow:0 12px 32px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.14)}
   [data-bs-theme=dark] .bnav::before{background:radial-gradient(120% 70% at 50% -25%,rgba(255,255,255,.14),transparent 62%)}
@@ -303,12 +300,8 @@ header.navbar>.container-xl{position:relative;z-index:1}
   .bnav button{padding:.32rem 0}
   body{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
   #toastWrap{bottom:calc(60px + env(safe-area-inset-bottom,0px))!important}
-  body .qa-fab{bottom:calc(60px + env(safe-area-inset-bottom,0px))}
 }
 /* 快速新增：右下角浮動「＋」與彈出表單（手機從下往上的面板，平板置中）；電腦版（≥992px）左側功能欄已有新增鈕，不顯示 */
-.qa-fab{position:fixed;right:16px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:1032;width:52px;height:52px;border-radius:50%;border:0;background:var(--tblr-primary);color:#fff;font-size:1.6rem;display:flex;align-items:center;justify-content:center;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-.qa-fab:active{transform:scale(.92)}
-body.more-open .qa-fab{display:none}
 /* 手機下拉更新：頁面在最上面時往下拉，放開就重抓股價、同步一次 */
 .ptr{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top,0px));z-index:1060;transform:translate(-50%,-60px);display:flex;align-items:center;gap:.4rem;padding:.35rem .8rem;border-radius:999px;background:var(--tblr-bg-surface);box-shadow:0 4px 14px rgba(0,0,0,.18);font-size:.8125rem;color:var(--tblr-secondary);opacity:0;pointer-events:none}
 .ptr.anim{transition:transform .2s,opacity .2s}
@@ -316,8 +309,6 @@ body.more-open .qa-fab{display:none}
 .ptr.busy .ti{animation:ptrspin .8s linear infinite}
 @keyframes ptrspin{to{transform:rotate(360deg)}}
 @media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){html,body{overscroll-behavior-y:contain}}   /* 關掉瀏覽器自己的下拉重新載入，改用上面的 */
-.qa-fab{transition:transform .2s,opacity .2s}
-.qa-fab.away{transform:translateY(90px);opacity:0;pointer-events:none}   /* 往下捲時先讓開，免得擋到圖表下方的拖曳條等右下角的東西；往上捲就回來 */   /* 「功能」選單打開時不要擋住最下面那一項 */
 /* 長說明預設收起，點「ⓘ 說明」才展開（2026/11 使用者要求，看熟之後不佔版面） */
 .remind-later summary{cursor:pointer;list-style:none}
 .remind-later summary::before{content:"▸ "}.remind-later[open] summary::before{content:"▾ "}
@@ -336,7 +327,6 @@ body.more-open .qa-fab{display:none}
 .srch-list .meta{margin-left:auto;font-size:.75rem;color:var(--tblr-secondary);white-space:nowrap}
 #syncBadge{position:relative}
 #syncBadge.sync-pending::after{content:"";position:absolute;top:3px;right:3px;width:9px;height:9px;border-radius:50%;background:var(--tblr-yellow,#f59f00);box-shadow:0 0 0 2px var(--tblr-bg-surface)}
-@media (min-width:992px){.qa-fab{display:none!important}}
 .qa-wrap{position:fixed;inset:0;z-index:1070;display:flex;align-items:flex-end;justify-content:center}
 .qa-back{position:absolute;inset:0;background:rgba(0,0,0,.45)}
 .qa-sheet{position:relative;width:100%;max-width:560px;max-height:88vh;overflow:auto;background:var(--tblr-bg-surface);border-radius:16px 16px 0 0;padding:12px 16px calc(16px + env(safe-area-inset-bottom,0px));box-shadow:0 -8px 24px rgba(0,0,0,.2)}
@@ -666,7 +656,7 @@ h4 .ti.ti-cloud{--ii:url(icons/cloudsync.webp?v=20261201a)}
 .side-nav .it .ti::before{width:1.45em;height:1.45em}.side-nav .it:not(.active) .ti::before{filter:saturate(.75);opacity:.85}
 .bnav-more a .ti::before{width:1.45em;height:1.45em}#ovActs.acts-tiles .btn .ti::before{width:2em;height:2em}.sec-ic .ti::before{width:1.5em;height:1.5em}
 header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .ti::before{width:1.2em;height:1.2em}
-:root[data-bs-theme="dark"] .btn-primary,:root[data-bs-theme="dark"] .qa-fab{color:#13210f;--tblr-btn-color:#13210f;--tblr-btn-hover-color:#13210f;--tblr-btn-active-color:#13210f}
+:root[data-bs-theme="dark"] .btn-primary{color:#13210f;--tblr-btn-color:#13210f;--tblr-btn-hover-color:#13210f;--tblr-btn-active-color:#13210f}
 .brand-ic{width:30px;height:30px;border-radius:8px;margin-right:.5rem;box-shadow:0 1px 4px rgba(0,0,0,.2);flex-shrink:0}
 </style>
 </head>
@@ -1341,7 +1331,6 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
 </div>
 <div id="ptr" class="ptr" aria-live="polite"><i class="ti ti-refresh"></i><span id="ptrTxt">下拉更新</span></div>
 <!-- 快速新增：任何頁面按右下角「＋」就能登記買賣或配息，存完留在原本的畫面（表單沿用「新增」分頁那兩張，打開時搬進來、關掉搬回去） -->
-<button type="button" id="qaFab" class="qa-fab" aria-label="快速新增買賣或配息" title="快速新增"><i class="ti ti-plus"></i></button>
 <div id="qaWrap" class="qa-wrap d-none" role="dialog" aria-modal="true" aria-labelledby="qaTitle">
   <div class="qa-back" data-qa-close></div>
   <div class="qa-sheet">
@@ -5120,14 +5109,6 @@ function qaSugg() {
   box.innerHTML = (exact ? '' : hits.slice(0, 8).map(s => `<button type="button" data-qa-sym="${esc(s)}">${esc(s)} ${esc(stockName(s))}</button>`).join(''))
     + (k && !exact && !hits.length ? `<span class="qa-new"><i class="ti ti-alert-triangle me-1"></i>帳本裡沒有 ${esc(k)}，存檔後會新增這一檔，請確認代號沒打錯</span>` : '');
 }
-// 往下捲時「＋」先讓開、往上捲（或回到頂端）再出現
-let qaLastY = window.scrollY;
-window.addEventListener('scroll', () => {
-  const y = window.scrollY, fab = $('#qaFab');
-  if (y < 80 || y < qaLastY - 6) fab.classList.remove('away'); else if (y > qaLastY + 6) fab.classList.add('away');
-  if (Math.abs(y - qaLastY) > 6) qaLastY = y;
-}, {passive: true});
-$('#qaFab').addEventListener('click', () => openQA(view === 'overview' && etfOpen && addType === 'div' ? 'div' : 'tx'));
 $('#qaWrap').addEventListener('click', e => {
   if (e.target.closest('[data-qa-close]')) { closeQA(); return; }
   const b = e.target.closest('[data-qa-sym]');
