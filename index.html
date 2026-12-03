@@ -517,6 +517,17 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
   .page-title{flex-wrap:wrap}
   .page-title .name{flex-basis:100%;margin-left:0;font-size:.875rem}
 }
+/* 用借款買的股票（手機）：每檔的均價列和上面那列是同一檔，用淺底色＋中間不畫線，和下一檔之間留粗一點的線 */
+@media (max-width:767.98px){
+  #reinvestWrap tr.rv-main>td{border-bottom:0;padding-bottom:.2rem}
+  #reinvestWrap .card-table th,#reinvestWrap .card-table td{padding-left:.5rem;padding-right:.5rem}
+  #reinvestWrap tr.rv-main .badge{display:block;width:max-content;margin:2px 0 0}
+  #reinvestWrap tr.rv-sub>td{background:var(--tblr-bg-surface-secondary)!important;box-shadow:none;border-bottom:2px solid var(--tblr-border-color);padding-top:.35rem;padding-bottom:.45rem}
+}
+@media (max-width:379.98px){
+  #reinvestWrap .card-table{font-size:.76rem}
+  #reinvestWrap .card-table th,#reinvestWrap .card-table td{padding-left:.3rem;padding-right:.3rem}
+}
 /* 獲利淨值四格（只在手機顯示） */
 .as-tiles{display:none;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:6px}
 .as-tile{border:1px solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary);border-radius:12px;padding:5px 4px;min-width:0;text-align:center}
@@ -3500,15 +3511,16 @@ function renderReinvest() {
     </div></div>`;
     return;
   }
-  const rows = r.items.map(x => `<tr>
+  const rows = r.items.map(x => `<tr class="rv-main">
       <td style="text-align:left"><b>${esc(x.sy)}</b> <span class="text-secondary d-none d-md-inline">${esc(stockName(x.sy))}</span>${x.shares <= 0 ? ' <span class="badge bg-secondary-lt kind">已賣出</span>' : ''}</td>
       <td>${fmtLots(x.shares)}</td><td>${fmt(x.cost)}</td>
       <td class="d-none d-md-table-cell">${x.buyAvg != null ? fmt(x.buyAvg, 2) : '—'}</td><td class="d-none d-md-table-cell">${x.netAvg != null ? fmt(x.netAvg, 2) : '—'}</td>
-      <td class="d-none d-lg-table-cell">${x.costDiv ? fmt(x.costDiv) : '—'}</td><td>${x.mv != null ? fmt(x.mv) : x.shares > 0 ? '—' : '0'}</td>
+      <td class="d-none d-lg-table-cell">${x.costDiv ? fmt(x.costDiv) : '—'}</td><td class="d-none d-lg-table-cell">${x.intShare ? fmt(Math.round(x.intShare)) : '—'}</td><td>${x.mv != null ? fmt(x.mv) : x.shares > 0 ? '—' : '0'}</td>
       <td>${x.shares > 0 ? signedFmt(x.unreal) : signedFmt(x.realized)}</td><td class="d-none d-md-table-cell">${fmt(x.div)}</td></tr>
-      <tr class="d-md-none"><td colspan="5" class="small text-secondary" style="text-align:left;white-space:normal"><div class="d-flex flex-wrap gap-3">
+      <tr class="d-md-none rv-sub"><td colspan="5" class="small text-secondary" style="text-align:left;white-space:normal"><div class="d-flex flex-wrap column-gap-3 row-gap-1" style="width:0;min-width:100%">
         <span class="text-nowrap">買入均價 <b class="text-body">${x.buyAvg != null ? fmt(x.buyAvg, 2) : '—'}</b></span>
         <span class="text-nowrap">含息均價 <b class="text-body">${x.netAvg != null ? fmt(x.netAvg, 2) : '—'}</b></span>
+        <span class="text-nowrap">分到利息 <b class="text-body">${x.intShare ? fmt(Math.round(x.intShare)) : '0'}</b></span>
       </div></td></tr>`).join('');
   $('#reinvestWrap').innerHTML = `<div class="row row-cards">
     ${statCard(card, 'coins', 'blue', '投入成本（借款）', fmt(r.costLoan), `借款餘額 ${fmt(r.balance)}・已用 ${r.balance ? (r.costLoan / r.balance * 100).toFixed(1) : 0}%`)}
@@ -3519,9 +3531,9 @@ function renderReinvest() {
     <div class="col-12"><div class="card">
       <div class="card-header"><h3 class="card-title">用借款買的股票</h3></div>
       <div class="table-responsive"><table class="table table-vcenter card-table num-table mb-0">
-        <thead><tr><th style="text-align:left">代號</th><th>張數</th><th>成本</th><th class="d-none d-md-table-cell">買入均價</th><th class="d-none d-md-table-cell">含息均價</th><th class="d-none d-lg-table-cell">其中配息滾入</th><th>市值</th><th>損益</th><th class="d-none d-md-table-cell">配息</th></tr></thead>
+        <thead><tr><th style="text-align:left">代號</th><th>張數</th><th>成本</th><th class="d-none d-md-table-cell">買入均價</th><th class="d-none d-md-table-cell">含息均價</th><th class="d-none d-lg-table-cell">其中配息滾入</th><th class="d-none d-lg-table-cell">分到利息</th><th>市值</th><th>損益</th><th class="d-none d-md-table-cell">配息</th></tr></thead>
         <tbody>${rows}</tbody>
-        <tfoot><tr class="fw-bold"><td style="text-align:left">合計</td><td>${fmtLots(r.items.reduce((a, x) => a + x.shares, 0))}</td><td>${fmt(r.cost)}</td><td class="d-none d-md-table-cell">—</td><td class="d-none d-md-table-cell">—</td><td class="d-none d-lg-table-cell">${r.costDiv ? fmt(r.costDiv) : '—'}</td><td>${r.missing.length ? '—' : fmt(r.mv)}</td><td>${signedFmt(r.unreal == null ? null : r.unreal + r.realized)}</td><td class="d-none d-md-table-cell">${fmt(r.div)}</td></tr></tfoot>
+        <tfoot><tr class="fw-bold"><td style="text-align:left">合計</td><td>${fmtLots(r.items.reduce((a, x) => a + x.shares, 0))}</td><td>${fmt(r.cost)}</td><td class="d-none d-md-table-cell">—</td><td class="d-none d-md-table-cell">—</td><td class="d-none d-lg-table-cell">${r.costDiv ? fmt(r.costDiv) : '—'}</td><td class="d-none d-lg-table-cell">${fmt(Math.round(r.items.reduce((a, x) => a + x.intShare, 0)))}</td><td>${r.missing.length ? '—' : fmt(r.mv)}</td><td>${signedFmt(r.unreal == null ? null : r.unreal + r.realized)}</td><td class="d-none d-md-table-cell">${fmt(r.div)}</td></tr></tfoot>
       </table></div>
       <div class="card-footer text-secondary small"><ul class="mb-0 ps-3">
         <li>這裡只算<b>用借來的錢買的股票</b>，還有<b>拿這些股票的配息再買的股票</b>；自己出錢買的不算。</li>
