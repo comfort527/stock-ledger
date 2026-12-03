@@ -520,11 +520,12 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 }
 .rv-fold>summary{list-style:none}.rv-fold>summary::-webkit-details-marker{display:none}.rv-fold .rv-chev{transition:transform .15s}.rv-fold[open] .rv-chev{transform:rotate(180deg)}.rv-fold:not([open])>summary{border-bottom:0}
 /* 獲利淨值四格（只在手機顯示） */
-.as-tiles{display:none;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:6px}
-.as-tile{border:1px solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary);border-radius:12px;padding:5px 4px;min-width:0;text-align:center}
-.as-tile .k{font-size:12px;color:var(--tblr-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.as-tile .v{font-size:clamp(.78rem,3.5vw,1rem);letter-spacing:-.2px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.as-tile .v b{font-weight:700}
+.as-tiles{display:none;grid-template-columns:minmax(0,1.3fr) repeat(4,minmax(0,1fr));gap:5px}
+.as-tile{border:1px solid var(--tblr-border-color);background:var(--tblr-bg-surface-secondary);border-radius:12px;padding:5px 2px;min-width:0;text-align:center}
+.as-tile .k{font-size:11.5px;letter-spacing:-.3px;color:var(--tblr-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.as-tile .v{font-size:clamp(.72rem,3.25vw,1rem);letter-spacing:-.2px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media (max-width:379.98px){.as-tiles{gap:4px}.as-tile .k{font-size:10.5px;letter-spacing:-.5px}}
+.as-tile .v b{font-weight:700}.as-tile .v small{font-size:.72em;font-weight:600;margin-left:1px}
 /* 手機首頁（2026/12 使用者要求）：獲利淨值變化圖移到「今天持股市值變動」正下方；摘要只留獲利淨值、本週首末差、自高點跌落、創新高（.as-x 與說明藏起來） */
 @media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
   #homeWrap{display:flex;flex-direction:column}
@@ -2958,6 +2959,9 @@ function renderAssetChart() {
   if (!latest || !weeks.some(w => w.bar[0] != null)) { $('#assetsSummary').innerHTML = ''; assetMessage('歷史股價不足，暫時無法計算；請按右上角更新重試'); return; }
   const nowWeek = assetWeek(today()), wd = new Date(today() + 'T00:00:00Z').getUTCDay(), progressing = wd >= 1 && (wd <= 4 || (wd === 5 && taipeiClock().hm < '13:35'));
   const current = weeks.find(w => w.key === nowWeek), change = current && !current.missing.length ? current.close - current.open : null;
+  // 與前週差（2026/12 使用者要求）：最新估值（盤中＝即時股價）－前一週收盤
+  const lastWk = assetWeek(latest.date), prevWk = weeks.filter(w => w.key < lastWk && w.close != null && !w.missing.length).pop();
+  const vsPrev = prevWk ? latest.value - prevWk.close : null;
   // 高點比較（所選期間的每日估值）：自高點跌落幾 %、創新高幾 %（沒創新高時顯示還差幾 %）
   const peak = valid.reduce((a, d) => d.value > a.value ? d : a, valid[0]);
   let last = valid.length - 1; while (last > 0 && valid[last - 1].value === latest.value) last--;   // 週末沒有新股價時，和前一個交易日同值的不算
@@ -2966,8 +2970,11 @@ function renderAssetChart() {
   let highLowHtml = '';
   // 手機用的四個圓角小方格：只放數值（2026/12 使用者要求）
   const tile = (k, v) => `<div class="as-tile"><div class="k">${k}</div><div class="v">${v}</div></div>`;
-  const tiles = [tile('獲利淨值', `<span class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</span>`),
-    tile('本週差', change != null ? `<span class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</span>` : '—')];
+  // 方格裡的金額寫短一點：100 萬以上不留小數，「萬」字縮小（隱私模式沿用 wan1 的遮蔽）
+  const tw = v => { if (privacy) return wan1(v); if (!Math.round(v)) return '0'; const a = Math.abs(v) / 10000, n = a >= 100 ? fmt(Math.round(a)) : a.toFixed(1); return `${v > 0 ? '+' : v < 0 ? '−' : ''}${n}<small>萬</small>`; };
+  const tiles = [tile('獲利淨值', `<span class="${upDown(latest.value)}">${tw(latest.value)}</span>`),
+    tile('與前週差', vsPrev != null ? `<span class="${upDown(vsPrev)}">${tw(vsPrev)}</span>` : '—'),
+    tile('本週差', change != null ? `<span class="${upDown(change)}">${tw(change)}</span>` : '—')];
   if (peak.value > 0) {
     const dd = latest.value / peak.value - 1;
     tiles.push(tile('高點跌落', dd < 0 ? pctTxt2(dd) : '<b>0%</b>'));
@@ -2981,7 +2988,7 @@ function renderAssetChart() {
     if (prevPeak && prevPeak.value > 0 && latest.value >= prevPeak.value) highLowHtml += `<span>創新高 ${pctTxt2(latest.value / prevPeak.value - 1)}<span class="text-secondary">（前高 ${wan1(prevPeak.value)}）</span></span>`;
     else if (latest.value > 0) highLowHtml += `<span>再漲 ${pctTxt2(peak.value / latest.value - 1)} 創新高</span>`;
   }
-  $('#assetsSummary').innerHTML = `<span>${latest.date.replace(/-/g, '/')} 獲利淨值 <b class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</b></span><span class="as-x">扣除借款後淨值 <b>${wan1(latest.afterDebt)}</b></span><span class="as-x">投資部位（ETF 市值＋個股獲利） <b>${wan1(latest.gross)}</b></span><span class="as-x">借款餘額 <b>${wan1(latest.debt)}</b></span>${change != null ? `<span>本週獲利淨值首末差 <b class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</b></span>` : ''}${current && progressing ? '<span class="badge bg-orange-lt as-x">本週進行中</span>' : ''}` + highLowHtml;
+  $('#assetsSummary').innerHTML = `<span>${latest.date.replace(/-/g, '/')} 獲利淨值 <b class="${upDown(latest.value)}">${latest.value > 0 ? '+' : ''}${wan1(latest.value)}</b></span><span class="as-x">扣除借款後淨值 <b>${wan1(latest.afterDebt)}</b></span><span class="as-x">投資部位（ETF 市值＋個股獲利） <b>${wan1(latest.gross)}</b></span><span class="as-x">借款餘額 <b>${wan1(latest.debt)}</b></span>${vsPrev != null ? `<span>與前週差 <b class="${upDown(vsPrev)}">${vsPrev > 0 ? '+' : ''}${wan1(vsPrev)}</b><span class="text-secondary">（前週收盤 ${prevWk.last.slice(5).replace('-', '/')}）</span></span>` : ''}${change != null ? `<span>本週獲利淨值首末差 <b class="${upDown(change)}">${change > 0 ? '+' : ''}${wan1(change)}</b></span>` : ''}${current && progressing ? '<span class="badge bg-orange-lt as-x">本週進行中</span>' : ''}` + highLowHtml;
   $('#assetsAudit').hidden = false;
   $('#assetsBreakdown').innerHTML = `<div class="text-secondary mb-1">${latest.date.replace(/-/g, '/')}・所有累計金額均從第一筆紀錄算到此日</div>` +
     [['ETF 目前市值', latest.market], ['＋個股累積已實現損益', latest.stockTrade], ['＋個股已入帳配息', latest.stockDiv], ['＝投資部位（ETF 市值＋個股獲利）', latest.gross, 1],
