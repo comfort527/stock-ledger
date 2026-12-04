@@ -1807,6 +1807,7 @@ function calDataZoom(key, c, def) {
     fillerColor: 'rgba(32,107,196,.15)'}];
 }
 // 使用圖表實際顯示的月份索引統計，避免拖曳邊界四捨五入後，金額和直條對不上
+const CAL_YEAR_FROM = '2024';   // 2022、2023 年配息太少，摘要不列年份鈕（2026/12 使用者要求）
 function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'month', full = null) {
   const wk = unit === 'week', yearOf = k => wk ? dayAdd(k, 3).slice(0, 4) : k.slice(0, 4);   // 週以星期四所在年份算
   const z = ch?.getOption().dataZoom?.[0];
@@ -1824,7 +1825,7 @@ function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'mont
   // 2026/12 使用者要求：不顯示累計／待入帳與計算期間，只留框起來的平均每月（每週）
   $('#calSum').innerHTML = `<span class="cal-avg">平均每${wk ? '週' : '月'} <b class="text-body" data-cu>${fmt(Math.round(total / (end - start + 1)))}</b> 元</span>` +
     (oneYear ? calYearTax(oneYear) : '') +
-    '<div class="d-flex flex-wrap gap-2 w-100" aria-label="各年度區間配息">' + Object.entries(byYear).sort().map(([yy, amount]) =>
+    '<div class="d-flex flex-wrap gap-2 w-100" aria-label="各年度區間配息">' + Object.entries(byYear).filter(([yy]) => yy >= CAL_YEAR_FROM).sort().map(([yy, amount]) =>
       `<button type="button" class="cal-year" data-cal-year="${yy}" title="顯示 ${yy} 年" style="--cal-year-color:var(--tblr-${colors[+yy % colors.length]})">${yy}：<b>${wan(amount)}</b></button>`).join('') +
     `</div><span class="ms-auto">點直條看那${wk ? '週所在月份' : '個月'}的每日日曆</span>`;
 }
