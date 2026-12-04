@@ -392,6 +392,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .buy-row{cursor:pointer}
 .cal-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr)) repeat(2,minmax(0,.55fr));gap:4px}
 .cal-year{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .65rem;border:1px solid var(--cal-year-color);border-radius:8px;background:var(--tblr-bg-surface);color:var(--tblr-body-color);box-shadow:0 2px 6px color-mix(in srgb,var(--cal-year-color) 22%,transparent);white-space:nowrap;font:inherit;cursor:pointer}
+.cal-avg{display:inline-flex;align-items:center;gap:.35rem;padding:.4rem .75rem;border:1px solid var(--tblr-border-color);border-radius:8px;background:var(--tblr-bg-surface-secondary);white-space:nowrap}
 .cal-year:hover{background:var(--tblr-bg-surface-secondary)}
 .cal-year:focus-visible{outline:2px solid var(--cal-year-color);outline-offset:3px}
 .cal-year::before{content:"";width:.4rem;height:.4rem;border-radius:50%;background:var(--cal-year-color);flex-shrink:0}
@@ -1818,13 +1819,10 @@ function renderCalRangeSummary(months, got, pend, n, fullLabel, ch, unit = 'mont
   }
   const [f0, f1] = full || [0, months.length - 1], isFull = start === f0 && end === f1;
   const oneYear = yearOf(months[start]) === yearOf(months[end]) ? yearOf(months[start]) : null;
-  const label = isFull ? fullLabel : '區間配息';
   if (calMode === 'all') $('#calTitle').textContent = `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
   else if (full) $('#calTitle').textContent = isFull ? `${calMonth.slice(0, 4)} 年` : wk ? `${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}` : `${months[start].replace('-', '/')}～${months[end].replace('-', '/')}`;
-  $('#calSum').innerHTML = `<span>${label} <b class="text-body" data-cu>${fmt(total)}</b> 元（${count} 筆）</span>` +
-    (pending ? `<span>其中待入帳 ${fmt(pending)}</span>` : '') +
-    (wk ? `<span>${months[start].replace(/-/g, '/')}～${dayAdd(months[end], 6).replace(/-/g, '/')}（${end - start + 1} 週）・平均每週 ${fmt(Math.round(total / (end - start + 1)))}</span>`
-      : `<span>${months[start].replace('-', '/')}～${months[end].replace('-', '/')}（${end - start + 1} 個月）・平均每月 ${fmt(Math.round(total / (end - start + 1)))}</span>`) +
+  // 2026/12 使用者要求：不顯示累計／待入帳與計算期間，只留框起來的平均每月（每週）
+  $('#calSum').innerHTML = `<span class="cal-avg">平均每${wk ? '週' : '月'} <b class="text-body" data-cu>${fmt(Math.round(total / (end - start + 1)))}</b> 元</span>` +
     (oneYear ? calYearTax(oneYear) : '') +
     '<div class="d-flex flex-wrap gap-2 w-100" aria-label="各年度區間配息">' + Object.entries(byYear).sort().map(([yy, amount]) =>
       `<button type="button" class="cal-year" data-cal-year="${yy}" title="顯示 ${yy} 年" style="--cal-year-color:var(--tblr-${colors[+yy % colors.length]})">${yy}：<b>${wan(amount)}</b></button>`).join('') +
