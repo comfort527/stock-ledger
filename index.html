@@ -2621,7 +2621,7 @@ function renderDivYears() {
     for (const k in T) T[k] += b[k];
     const none = b.missing === b.n, star = b.missing && !none ? '*' : '';
     return `<tr><td>${y}${y === thisYear ? '<div class="small text-primary lh-1">進行中</div>' : ''}</td><td class="${H}">${b.n}</td><td>${fmt(b.amt)}</td>
-      <td class="${none ? 'dim' : ''}">${none ? '—' : fmt(b.c54) + star}</td>
+      <td class="${none ? 'dim' : ''}">${none ? '—' : fmt(b.c54) + star + `<div class="d-md-none small text-secondary lh-1">抵減 ${fmt(Math.min(Math.round(b.c54 * TAX_CREDIT), 80000))}</div>`}</td>
       <td class="${none ? 'dim' : ''}">${none ? '—' : fmt(b.nhi)}</td>
       <td class="${H} ${none ? 'dim' : ''}">${none ? '—' : fmt(Math.min(Math.round(b.c54 * TAX_CREDIT), 80000)) + star}</td>
       <td>${c ? (b.amt / c * 100).toFixed(2) + '%' : '—'}</td></tr>`;
