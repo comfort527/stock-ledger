@@ -454,6 +454,8 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .sym-chip .r>b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sym-chip.closed{opacity:.75}
 .sym-chip.compact{padding:.45rem .65rem}
+.sym-chip .hold{display:inline-block;margin-top:.15rem;padding:0 .4rem;border-radius:6px;font-size:.75rem;background:var(--tblr-green-lt);color:var(--tblr-green);white-space:nowrap;font-variant-numeric:tabular-nums}
+.sort-bar #stockHold .btn.active{background:var(--tblr-green);border-color:var(--tblr-green);color:#fff}
 .sym-chip .dt{display:block;font-size:.75rem;color:var(--tblr-secondary);font-variant-numeric:tabular-nums;white-space:nowrap}
 .sort-bar{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.75rem}
 .sort-bar .btn.active{background:var(--tblr-primary);border-color:var(--tblr-primary);color:#fff}
@@ -792,6 +794,11 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
             </div>
             <div class="sort-bar d-none" id="stockSortBar">
               <label class="stock-search mb-0"><i class="ti ti-search"></i><input type="search" class="form-control form-control-sm" id="stockSearch" placeholder="找個股：代號或名稱" aria-label="找個股" autocomplete="off"></label>
+              <div class="btn-group btn-group-sm" role="group" aria-label="篩選持股" id="stockHold">
+                <button type="button" class="btn" data-hold="all">全部</button>
+                <button type="button" class="btn" data-hold="open">持有中</button>
+                <button type="button" class="btn" data-hold="closed">已出清</button>
+              </div>
               <span class="small text-secondary">排序</span>
               <div class="btn-group btn-group-sm" role="group" aria-label="個股排序">
                 <button type="button" class="btn" data-sort="code">股號</button>
@@ -2281,6 +2288,9 @@ const STOCK_SORT_KEY = 'stockLedger.stockSort';
 const STOCK_SORT_DEF = {code: false, buy: true, sell: true, profit: true};   // 預設方向：股號小到大，其他大到小（新到舊）
 let stockSort = {k: 'profit', desc: true};
 try { const v = JSON.parse(lsGet(STOCK_SORT_KEY) || 'null'); if (v && v.k in STOCK_SORT_DEF) stockSort = {k: v.k, desc: !!v.desc}; } catch (e) {}
+// 持股篩選（2026/12 使用者要求「未賣出持股要能顯示」）：全部／持有中（還有股數）／已出清；記在 stockLedger.stockHold
+const STOCK_HOLD_KEY = 'stockLedger.stockHold';
+let stockHold = ['all', 'open', 'closed'].includes(lsGet(STOCK_HOLD_KEY)) ? lsGet(STOCK_HOLD_KEY) : 'all';
 function lastTradeDate(s, k) {
   return memo(`lastDate|${k}|${s}`, () => { let d = ''; for (const t of txsOf(s)) if ((t.side === 'sell') === (k === 'sell') && t.date > d) d = t.date; return d; });
 }
@@ -2312,7 +2322,14 @@ function renderHeader() {
   if (!editingDivId && !qa.open) $('#divForm').symbol.value = sym;
   // 個股搜尋：代號或名稱有包含打的字就留下
   const kw = ovSec === 'stock' ? $('#stockSearch').value.trim().toUpperCase() : '';
-  const shown = kw ? list.filter(s => s.includes(kw) || (stockName(s) || '').toUpperCase().includes(kw)) : list;
+  const found = kw ? list.filter(s => s.includes(kw) || (stockName(s) || '').toUpperCase().includes(kw)) : list;
+  const isOpen = s => symSummary(s).shares > 0;
+  const shown = ovSec === 'stock' && stockHold !== 'all' ? found.filter(s => isOpen(s) === (stockHold === 'open')) : found;
+  if (ovSec === 'stock') {
+    const nOpen = found.filter(isOpen).length, cnt = {all: found.length, open: nOpen, closed: found.length - nOpen};
+    $('#stockHold').querySelectorAll('[data-hold]').forEach(b => { const on = b.dataset.hold === stockHold;
+      b.classList.toggle('active', on); b.setAttribute('aria-pressed', String(on)); b.textContent = `${{all: '全部', open: '持有中', closed: '已出清'}[b.dataset.hold]} ${cnt[b.dataset.hold]}`; });
+  }
   $('#stockSearchInfo').classList.toggle('d-none', !kw);
   $('#stockSearchInfo').textContent = kw ? (shown.length ? `找到 ${shown.length} 檔` : `找不到「${$('#stockSearch').value.trim()}」`) : '';
   const cards = shown.map(symSummary).sort(ovSec === 'stock' ? stockSorter()
@@ -2335,7 +2352,7 @@ function renderHeader() {
     // 個股：精簡成一排（代號名稱＋已實現、報酬），卡片比較矮
     const bar = (x.closed || x.mv) && x.incl ? `var(--tw-${x.incl > 0 ? 'up' : 'down'})` : '#adb5bd';   // 左邊色帶：含息報酬賺或賠
     if (ovSec === 'stock') return `<button type="button" class="sym-chip compact ${x.closed ? 'closed' : ''}" style="--bar:${bar}" data-sym="${esc(x.s)}" aria-label="${esc(x.s)} ${esc(stockName(x.s))}">
-      <div class="top"><div><span class="code">${esc(x.s)}</span><span class="nm">${esc(stockName(x.s) || ' ')}</span>${stockSort.k === 'buy' || stockSort.k === 'sell' ? `<span class="dt">${stockSort.k === 'buy' ? '買' : '賣'} ${lastTradeDate(x.s, stockSort.k) ? lastTradeDate(x.s, stockSort.k).replace(/-/g, '/') : '—'}</span>` : ''}</div>
+      <div class="top"><div><span class="code">${esc(x.s)}</span><span class="nm">${esc(stockName(x.s) || ' ')}</span>${stockSort.k === 'buy' || stockSort.k === 'sell' ? `<span class="dt">${stockSort.k === 'buy' ? '買' : '賣'} ${lastTradeDate(x.s, stockSort.k) ? lastTradeDate(x.s, stockSort.k).replace(/-/g, '/') : '—'}</span>` : ''}${x.shares > 0 ? `<span class="hold">持有 ${fmtLots(x.shares)} 張</span>` : ''}</div>
         <div class="kv2"><span><i>已實現</i>${money(x.realized)}</span><span><i>報酬</i>${x.closed || x.mv ? pct(x.inclPct) : wait}</span></div></div></button>`;
     return `<button type="button" class="sym-chip ${x.closed ? 'closed' : ''}" style="--bar:${bar}" data-sym="${esc(x.s)}" aria-label="${esc(x.s)} ${esc(stockName(x.s))}">
       <div class="top"><div><span class="code">${esc(x.s)}</span><span class="nm">${esc(stockName(x.s) || ' ')}</span></div><div class="pxbox">${px}</div></div>
@@ -5081,6 +5098,10 @@ $('#stockSortBar').addEventListener('click', e => {
   stockSort = k === stockSort.k ? {k, desc: !stockSort.desc} : {k, desc: STOCK_SORT_DEF[k]};
   lsSet(STOCK_SORT_KEY, JSON.stringify(stockSort));
   renderHeader();
+});
+$('#stockHold').addEventListener('click', e => {
+  const b = e.target.closest('[data-hold]'); if (!b) return;
+  stockHold = b.dataset.hold; lsSet(STOCK_HOLD_KEY, stockHold); renderHeader();
 });
 $('#symChips').addEventListener('click', e => { const b = e.target.closest('[data-sym]'); if (b) { etfFromHome = true; openEtf(b.dataset.sym); } });
 $('#sortBtn').addEventListener('click', () => { desc = !desc; renderRecords(); });
