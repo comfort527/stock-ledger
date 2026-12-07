@@ -4659,7 +4659,10 @@ function renderRetire() {
     box.innerHTML = `<div class="card"><div class="card-body">
       <h3 class="card-title mb-1">先填基本資料</h3><div class="text-secondary small mb-3">只存在這個帳本（跟著加密同步與備份），不會寫進網站程式。</div>
       <div id="rtForm">${rtFormHtml(null)}</div>
-      <button type="button" class="btn btn-primary mt-3" id="rtStart">開始試算</button></div></div>`;
+      <button type="button" class="btn btn-primary mt-3" id="rtStart">開始試算</button>
+      <div class="border-top mt-3 pt-3"><div class="small mb-1">有「帶入連結」？（例如從主畫面圖示打開、點不到連結時）貼在這裡就好，不用一格一格填</div>
+        <div class="input-group"><input type="text" class="form-control" id="rtPaste" placeholder="貼上含 #retire-set= 的連結" autocomplete="off"><button type="button" class="btn" id="rtPasteGo">帶入</button></div></div>
+      </div></div>`;
     return;
   }
   const MS = rtSpanM(c); if (rtPos === null || rtPos > MS) rtPos = MS;
@@ -4739,6 +4742,11 @@ $('#retireView').addEventListener('change', e => {
 $('#retireView').addEventListener('click', e => {
   const j = e.target.closest('[data-rt-j]'); if (j) { rtPos = j.dataset.rtJ === 'now' ? 0 : rtSpanM(rtCfg()); rtUpdate(); return; }
   if (e.target.closest('#rtGo')) { location.hash = 'retire-calc'; return; }
+  if (e.target.closest('#rtPasteGo')) {
+    const n = rtParseSet($('#rtPaste').value.trim());
+    if (!n) { toast('看不懂這個連結，請貼上完整的帶入連結', 'warning'); return; }
+    dataExtra.retire = n; rtPos = null; save(); renderRetire(); toast('已帶入退休規劃的基本資料'); return;
+  }
   if (e.target.closest('#rtStart')) {
     const n = rtReadForm($('#rtForm'));
     if (!n.start || !n.end) { toast('請填起役日和滿退日', 'warning'); return; }
@@ -4747,13 +4755,17 @@ $('#retireView').addEventListener('click', e => {
   }
 });
 // 一鍵帶入：打開 #retire-set=起役日_滿退日_補繳年資_階級_目前俸級_晉級月 的網址就把基本資料存進帳本（連結只在對話裡給使用者，不寫進程式），存完網址改回 #retire
-function rtApplyLink() {
-  const m = /^#retire-set=([\d-]+)_([\d-]+)_([\d.]+)_(major|ltcol|col)_(\d+)_(\d+)$/.exec(location.hash);
-  if (!m) return;
+function rtParseSet(str) {
+  const m = /#retire-set=([\d-]+)_([\d-]+)_([\d.]+)_(major|ltcol|col)_(\d+)_(\d+)/.exec(str || '');
+  if (!m) return null;
   const [ty, tm] = rtYmd(rtToday()), pm = Math.min(12, Math.max(1, +m[6]));
   const n = {start: m[1], end: m[2], extra: +m[3], rank: m[4], lv: Math.min(12, Math.max(1, +m[5])), pm, lvYear: tm >= pm ? ty : ty - 1};
-  const old = rtCfg();
-  if (rtD(n.end) > rtD(n.start) && (!old || JSON.stringify(old) === JSON.stringify(n) || confirm('要用連結裡的資料取代目前的退休規劃基本資料嗎？'))) {
+  return rtD(n.end) > rtD(n.start) ? n : null;
+}
+function rtApplyLink() {
+  if (!/^#retire-set=/.test(location.hash)) return;
+  const n = rtParseSet(location.hash), old = rtCfg();
+  if (n && (!old || JSON.stringify(old) === JSON.stringify(n) || confirm('要用連結裡的資料取代目前的退休規劃基本資料嗎？'))) {
     dataExtra.retire = n; rtPos = null; save(); toast('已帶入退休規劃的基本資料');
   }
   try { history.replaceState(null, '', '#retire'); } catch (e) { location.hash = 'retire'; }
@@ -5992,7 +6004,8 @@ function renderSnapshots() {
 function applyCloudText(text, rec) {
   // 雲端那份完全沒有存款欄位、這台卻有存款：多半是別台裝置還開著舊版網頁、存檔時把存款洗掉了 → 保留這台的存款，套用後自動傳回雲端
   let use = text;
-  try { const c = JSON.parse(text); if (!c.savings && savings.recs.length) { c.savings = savings; use = JSON.stringify(c); } } catch (e) {}
+  try { const c = JSON.parse(text); if (!c.savings && savings.recs.length) { c.savings = savings; use = JSON.stringify(c); }
+    if (!c.retire && dataExtra.retire) { c.retire = dataExtra.retire; use = JSON.stringify(c); } } catch (e) {}   // 退休規劃同理：雲端沒填、這台有填 → 保留這台的
   if (strHash(use) !== strHash(localText())) snapshot('改用雲端資料前，這台的資料', localText());
   syncSt.applying = true;
   try {
