@@ -30,7 +30,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 - 網址：https://comfort527.github.io/stock-ledger/
 - 股價服務：https://stock-price.comfort527.workers.dev （使用者自己在 Cloudflare 部署）
 - **圖示**（2026/12 改成森林手繪版：森林光束背景＋金幣階梯＋上升箭頭，用使用者的 draw 技能〔gpt-image-2〕畫的；2026/11 的深藍版已換掉）：所有圖示網址都帶 `?v=20261201a`（`index.html` 的 `<link>`、head 小程式裡換用的 `manifest-app.webmanifest?v=`，以及 `manifest.webmanifest`、`manifest-app.webmanifest` 兩份清單裡的 `src`），換圖時全部的版本號要一起改，瀏覽器才會抓新圖（`icons/` 插圖的 `?v=` 寫在 index.html 的圖示樣式裡，也要一起改）；`theme-color` 是 `#4c7a45`，manifest 的 `background_color` 是 `#2f5a3a`。大圖示由 AI 原圖（1024px）縮出，原圖沒放進 repo。
-- 外部套件從 jsDelivr CDN 載入：Tabler 1.6.1（CSS）、Tabler Icons 3.48.0、ECharts 6.1.0。字型用 Google Fonts 的**芫荽 Iansui**（2026/12 使用者要求；`--tblr-font-sans-serif` 第一順位，只有 400 字重，粗體是瀏覽器模擬）；圖表用 `echarts.init(el, 'iansui')` 的主題（`CHART_FONT`），字型載入完成後把已畫的圖表重畫一次。**沒有建置流程**，直接改 `index.html`。
+- 外部套件從 jsDelivr CDN 載入：Tabler 1.6.1（CSS）、Tabler Icons 3.48.0、ECharts 6.1.0。字型用 Google Fonts 的**芫荽 Iansui**（2026/12 使用者要求；`--tblr-font-sans-serif` 第一順位，只有 400 字重，粗體是瀏覽器模擬）；圖表用 `echarts.init(el, 'iansui')` 的主題（`CHART_FONT`），字型載入完成後把已畫的圖表重畫一次。**導覽列文字**（電腦左側欄 `#sideNav .lbl`、品牌字 `.brand`、手機底部導覽列 `#bnav>button`、「功能」選單 `#bnavMore a`）用**莫大毛筆 Bakudai 粗體**（2026/12 使用者要求；來源 github.com/max32002/bakudaifont，SIL OFL 1.1）：完整檔 8.5MB 太大，用 `pyftsubset` 只取導覽文字用到的字，存成 `fonts/ledger-nav-brush.woff2`（約 26KB）。字型宣告了保留名稱「Bakudai」，取子集算修改版，所以內部名稱與 CSS 字型名都改成 `LedgerNavBrush`，授權與版權放在 `fonts/ledger-nav-brush-OFL.txt`。**導覽列加了新字要重新取子集**（從原始 Bakudai-Bold.ttf，`--text` 包含全部導覽文字，再改名），並把 CSS 網址的 `?v=` 改掉；沒收進的字自動用芫荽（存款名稱是家人名字，刻意不收進字型，免得從字型檔看出名字）。**沒有建置流程**，直接改 `index.html`。
 
 ## 資料怎麼存
 
