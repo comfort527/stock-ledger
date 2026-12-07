@@ -107,6 +107,12 @@ button.sym-chip .pxbox .c{width:fit-content;margin:2px 0 0 auto;padding:0 .4rem;
 button.sym-chip .pxbox .c.up{background:color-mix(in srgb,var(--tw-up) 12%,transparent)}
 button.sym-chip .pxbox .c.down{background:color-mix(in srgb,var(--tw-down) 14%,transparent)}
 button.sym-chip .rows{border-top:0;background:var(--tblr-bg-surface-secondary);border-radius:10px;padding:.4rem .55rem;margin-top:.5rem}
+.today-top{display:flex;justify-content:space-between;align-items:flex-start;gap:.5rem}
+.today-seg{display:inline-flex;flex:none;border-radius:999px;padding:2px;background:var(--tblr-bg-surface-secondary)}
+.today-seg button{border:0;background:none;color:inherit;font-size:.75rem;line-height:1.2;padding:.2rem .65rem;border-radius:999px;opacity:.7;cursor:pointer}
+.today-seg button.on{background:var(--tblr-bg-surface);opacity:1;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.today-card.day-up .today-seg,.today-card.day-down .today-seg{background:rgba(255,255,255,.2)}
+.today-card.day-up .today-seg button.on,.today-card.day-down .today-seg button.on{background:rgba(255,255,255,.92);color:#333}
 .today-mv{display:flex;justify-content:space-between;align-items:flex-end;margin-top:.6rem;padding-top:.55rem;border-top:1px solid var(--tblr-border-color);font-size:.8125rem;color:var(--tblr-secondary)}
 .today-mv b{font-size:1.05rem;color:var(--tblr-body-color);font-variant-numeric:tabular-nums}
 .sec-ic{display:inline-flex;margin-right:.5rem;color:var(--tblr-primary)}
@@ -2309,31 +2315,39 @@ $('#profitGrid').addEventListener('click', e => { const cell = e.target.closest(
 $('#profitGrid').addEventListener('keydown', e => { const cell = e.target.closest('[data-profit-day]'); if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cell.click(); } });
 
 // 今日漲跌摘要：持有中的每檔（股數 ×（現價－昨收））加總；列出賺最多的兩檔、賠最多的一檔
-let todayHtml = '';
+// 2026/12 使用者要求分 ETF／個股（代號 00 開頭算 ETF），打開網頁預設 ETF，不記住
+let todayHtml = '', todayScope = 'etf';
 function renderToday() {
   const items = [];
   let mv = 0, prev = 0, day = '';
   for (const s of symbols()) {
+    if (s.startsWith('00') !== (todayScope === 'etf')) continue;
     const sh = heldShares(s), q = autoPrice(s);
     if (!(sh > 0) || !q || !(q.prevClose > 0) || !(q.price > 0)) continue;
     mv += sh * q.price; prev += sh * q.prevClose; if (q.date > day) day = q.date;
     items.push({s, amt: sh * (q.price - q.prevClose), pct: q.price / q.prevClose - 1});
   }
   const el = $('#todayCard');
-  if (!items.length || !prev) { todayHtml = ''; el.classList.add('d-none'); return; }
+  const seg = `<div class="today-seg" role="group" aria-label="切換 ETF／個股">${[['etf', 'ETF'], ['stock', '個股']].map(([k, t]) => `<button type="button" data-today-scope="${k}" class="${todayScope === k ? 'on' : ''}" aria-pressed="${todayScope === k}">${t}</button>`).join('')}</div>`;
+  if (!items.length || !prev) {
+    if (!symbols().some(s => heldShares(s) > 0 && autoPrice(s)?.prevClose > 0)) { todayHtml = ''; el.classList.add('d-none'); return; }
+    todayHtml = `<div class="today-top"><div class="small text-secondary">持股市值變動</div>${seg}</div><div class="small text-secondary mt-2">${todayScope === 'etf' ? 'ETF' : '個股'}目前沒有持股或還沒抓到股價</div>`;
+    el.innerHTML = todayHtml; el.classList.remove('day-up', 'day-down'); el.classList.toggle('d-none', !!ovSec); return;
+  }
   const d = Math.round(mv - prev), pct = mv / prev - 1;
   const sg = v => `${v > 0 ? '+' : v < 0 ? '−' : ''}${fmt(Math.abs(Math.round(v)))}`;
   const up = items.filter(x => x.amt > 0).sort((a, b) => b.amt - a.amt).slice(0, 2), dn = items.filter(x => x.amt < 0).sort((a, b) => a.amt - b.amt).slice(0, 1);
   const live = day === today() && isTradingTime();
   const label = day === today() ? `今天持股市值變動${live ? `（盤中・${quoteState.at ? new Date(quoteState.at).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false}) : ''} 更新）` : ''}` : `最近交易日 ${day.slice(5).replace('-', '/')} 持股市值變動`;
-  todayHtml = `<div class="small text-secondary">${label}</div>
+  todayHtml = `<div class="today-top"><div class="small text-secondary">${label}</div>${seg}</div>
     <div class="d-flex align-items-baseline flex-wrap gap-2"><span class="big ${upDown(d)}">${sg(d)}</span><span class="fw-bold ${upDown(d)}">${pct > 0 ? '+' : pct < 0 ? '−' : ''}${Math.abs(pct * 100).toFixed(2)}%</span></div>
     ${up.length || dn.length ? `<div class="pills">${up.map(x => `<span class="pill">▲ ${esc(x.s)} <b class="up">${sg(x.amt)}</b></span>`).join('')}${dn.map(x => `<span class="pill">▼ ${esc(x.s)} <b class="down">${sg(x.amt)}</b></span>`).join('')}</div>` : ''}
-    <div class="today-mv"><span>持股市值</span><b>${wan(mv)}</b></div>`;
+    <div class="today-mv"><span>${todayScope === 'etf' ? 'ETF' : '個股'}持股市值</span><b>${wan(mv)}</b></div>`;
   el.innerHTML = todayHtml;
   el.classList.toggle('day-up', d > 0); el.classList.toggle('day-down', d < 0);
   el.classList.toggle('d-none', !!ovSec);
 }
+$('#todayCard').addEventListener('click', e => { const b = e.target.closest('[data-today-scope]'); if (!b || b.dataset.todayScope === todayScope) return; todayScope = b.dataset.todayScope; renderToday(); countUp($('#todayCard .big')); });
 // 首頁風險摘要（2026/11 使用者要求）：質押最低維持率（算法同質押頁：brokerSummary／loanCalc、pct2 無條件捨去、ratioLevel 文字）＋下一筆要付的錢
 // 來源和提醒一致：信貸下一期（手動登記已繳的略過）、股票質押日期在未來的繳息／還款；顏色一律附「安全／注意／低於追繳線」文字（首頁的紅色是賺，這裡的紅是危險）
 function renderRisk() {
@@ -2566,10 +2580,18 @@ async function refreshQuotes() {
   quoteState = {...quoteState, status: 'loading'}; renderQuoteStatus();
   const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 12000);
   try {
-    const res = await fetch(`${priceApi.replace(/\/+$/, '')}/?s=${encodeURIComponent(syms.join(','))}`, {signal: ctrl.signal, cache: 'no-store'});
-    if (!res.ok) throw new Error(`服務回應 HTTP ${res.status}`);
-    const j = await res.json();
-    if (!j || typeof j.quotes !== 'object') throw new Error('回傳的資料格式不對');
+    // Worker 一次最多 30 檔（MAX_SYMBOLS），持股超過就分批同時查，再合併
+    const batches = []; for (let i = 0; i < syms.length; i += 30) batches.push(syms.slice(i, i + 30));
+    const rs = await Promise.allSettled(batches.map(async b => {
+      const res = await fetch(`${priceApi.replace(/\/+$/, '')}/?s=${encodeURIComponent(b.join(','))}`, {signal: ctrl.signal, cache: 'no-store'});
+      if (!res.ok) throw new Error(`服務回應 HTTP ${res.status}`);
+      const r = await res.json();
+      if (!r || typeof r.quotes !== 'object') throw new Error('回傳的資料格式不對');
+      return r;
+    }));
+    const ok = rs.filter(r => r.status === 'fulfilled').map(r => r.value);
+    if (!ok.length) throw rs[0].reason;
+    const j = {quotes: Object.assign({}, ...ok.map(r => r.quotes)), missing: ok.flatMap(r => r.missing || [])};
     for (const [s, q] of Object.entries(j.quotes)) {
       bustCalc(); if (q && q.price > 0) prices[s] = {price: q.price, prevClose: q.prevClose || null, date: q.date || today(), time: q.time || '', source: q.source || '即時', auto: true,
         ...(q.open ? {open: q.open, high: q.high, low: q.low} : {})};
