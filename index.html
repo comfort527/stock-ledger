@@ -6000,7 +6000,7 @@ function applyCloudText(text, rec) {
     lsSet(KEY, use); load();
     if (typeof memAfterPull === 'function') memAfterPull();
     syncMeta.lastAt = rec.updatedAt; syncMeta.lastHash = strHash(text); syncSaveMeta();
-    renderAll(); if (view === 'pledge') renderPledge(); else if (view === 'credit') renderCredit(); else if (view === 'savings') renderSavings();
+    renderAll(); if (view === 'pledge') renderPledge(); else if (view === 'credit') renderCredit(); else if (view === 'savings') renderSavings(); else if (view === 'retire') renderRetire();
     renderSavTab();
   } finally { syncSt.applying = false; }
   // 新版網頁載入時可能補了資料，補完的版本再傳回雲端
@@ -6068,6 +6068,8 @@ async function syncRun({startupClean = null, interactive = false} = {}) {
       if (clean || strHash(text) === strHash(localText())) { applyCloudText(text, rec); if (!interactive) toast('已從雲端更新資料'); break; }
       // 這台沒有存款、雲端有：兩邊都有修改時，先把雲端的存款收進來（其他資料照原本的規則問你）
       try { const c = JSON.parse(text); if (!savings.recs.length && c.savings && c.savings.recs && c.savings.recs.length) { savings = savingsOf(c); save(); if (view === 'savings') renderSavings(); renderSavTab(); } } catch (e) {}
+      // 退休規劃同理：這台還沒填、雲端有填，先收進來
+      try { const c = JSON.parse(text); if (!dataExtra.retire && c.retire) { dataExtra.retire = c.retire; save(); if (view === 'retire') renderRetire(); } } catch (e) {}
       const when = new Date(rec.updatedAt).toLocaleString('zh-TW', {hour12: false});
       const useCloud = await askConfirm(`雲端有${rec.device ? `「${rec.device}」` : '別台裝置'}在 ${when} 更新的資料，這台裝置也有還沒同步的修改。要改用雲端的資料嗎？（這台的資料會先存一個備份點，之後可以在「設定」還原）`, '用雲端的資料');
       if (useCloud) { applyCloudText(text, rec); break; }
