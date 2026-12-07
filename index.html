@@ -37,12 +37,15 @@
     document.documentElement.setAttribute('data-bs-theme', t);
   })();
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Iansui&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/core@1.6.1/dist/css/tabler.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.48.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
 <style>
 :root{
-  --tblr-font-sans-serif:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
+  --tblr-font-sans-serif:"Iansui","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
   --series-1:#2a78d6; --series-2:#eb6834;
   --tw-up:#d63939; --tw-down:#2f9e44;   /* 台股慣例：賺錢紅、賠錢綠 */
 }
@@ -2764,6 +2767,10 @@ function growBar(ch, key, n = 0, startPct = 0) {
   return {animationDuration: 650, animationEasing: 'cubicOut', animationDelay: i => Math.max(0, Math.min((i - s) * 45, 900)), animationDurationUpdate: 300, animationDelayUpdate: 0};
 }
 const growing = o => o.animationDuration === 650;
+// 2026/12 字型改芫荽（Iansui，Google Fonts）：圖表也用同一套字；字型晚到時把已畫好的圖表重畫一次
+const CHART_FONT = '"Iansui","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+if (window.echarts) echarts.registerTheme('iansui', {textStyle: {fontFamily: CHART_FONT}});
+document.fonts?.load('16px "Iansui"', '配息0').then(() => { for (const id in charts) { const ch = charts[id]; if (ch && !ch.isDisposed()) ch.setOption(ch.getOption(), true); } }).catch(() => {});
 function getChart(id) {
   const el = document.getElementById(id);
   if (!window.echarts) {
@@ -2773,7 +2780,7 @@ function getChart(id) {
   // 畫面重畫後 div 會換新的，舊圖表還綁在舊 div 上 → 先丟掉再重建，不然新 div 會是空白
   if (charts[id] && !charts[id].isDisposed() && charts[id].getDom() !== el) charts[id].dispose();
   if (!charts[id] || charts[id].isDisposed()) {
-    el.innerHTML = ''; const ch = charts[id] = echarts.init(el);
+    el.innerHTML = ''; const ch = charts[id] = echarts.init(el, 'iansui');
     // ECharts 一 resize 就把正在播的動畫直接跳到結尾：大小沒變就不 resize；長條圖進場動畫播放中真的變了大小，調整後重播
     const rz = ch.resize.bind(ch); ch.__w = el.clientWidth; ch.__h = el.clientHeight;
     ch.resize = o => {
