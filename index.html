@@ -46,7 +46,7 @@
 <style>
 /* 導覽列字型（2026/12 使用者要求）：莫大毛筆 Bakudai 粗體，只取導覽文字用到的字（約 26KB，fonts/ledger-nav-brush.woff2）；
    OFL 授權有保留名稱 Bakudai，取子集算修改，所以改名 LedgerNavBrush。導覽加了新字要重新取子集，沒收進的字（例如存款名稱）會用一般字型 */
-@font-face{font-family:"LedgerNavBrush";src:url("fonts/ledger-nav-brush.woff2?v=20261207a") format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"LedgerNavBrush";src:url("fonts/ledger-nav-brush.woff2?v=20261207b") format("woff2");font-weight:700;font-style:normal;font-display:swap}
 #sideNav .lbl,#sideNav .brand,#bnav>button,#bnavMore a{font-family:"LedgerNavBrush",var(--tblr-font-sans-serif);font-weight:700}
 :root{
   --tblr-font-sans-serif:"Iansui","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
@@ -631,7 +631,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .ti.ti-currency-dollar{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16.4 8c-.6-1.4-2.2-2.4-4.2-2.4-2.4 0-4 1.3-4 3 0 4 8.6 2.2 8.6 6.4 0 1.8-1.8 3.2-4.4 3.2-2.2 0-3.8-1-4.4-2.4M12 3.6v2M12 18.2v2.2%22/%3E%3C/svg%3E")}
 .ti.ti-trending-up{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.8 17.2l5.8-5.8 4 4 6.6-6.8M14.6 8.4h5.6v5.6%22/%3E%3C/svg%3E")}
 .ti.ti-chart-arrows-vertical{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18.2 20V8.4M15.6 11l2.6-2.6 2.6 2.6M12 20v-6.8M9.4 15.8l2.6-2.6 2.6 2.6M5.8 20V4.6M3.2 7.2l2.6-2.6 2.6 2.6%22/%3E%3C/svg%3E")}
-.ti.ti-layout-dashboard::before,.ti.ti-chart-pie::before,.ti.ti-chart-candle::before,.ti.ti-building-bank::before,.ti.ti-credit-card::before,.ti.ti-pig::before,.ti.ti-pig-money::before,.ti.ti-activity::before,.ti.ti-list-details::before,.ti.ti-clipboard::before,.ti.ti-settings::before,.ti.ti-bell::before,.ti.ti-bell-ringing::before,.ti.ti-moon::before,.ti.ti-sun::before,.ti.ti-message-chatbot::before,.ti.ti-brand-telegram::before,.ti.ti-calendar-dollar::before,.ti.ti-calendar-stats::before,.ti.ti-crystal-ball::before,.ti.ti-chart-dots-3::before,.ti.ti-target-arrow::before,.ti.ti-receipt::before,.ti.ti-history::before,.ti.ti-database::before,.ti.ti-bolt::before,.ti.ti-device-desktop::before,.ti.ti-coin::before,.ti.ti-eye-off::before,header #srchBtn .ti.ti-search::before,#privBtn .ti.ti-eye::before,#privBtn .ti.ti-eye-off::before,#bnavMoreBtn .ti.ti-menu-2::before,[data-goto="tx"] .ti.ti-plus::before,[data-side-goto="tx"] .ti.ti-plus::before,[data-goto="div"] .ti.ti-coin::before,[data-side-goto="div"] .ti.ti-coin::before,#assetsCard .ti.ti-chart-candle::before,[data-repay-add] .ti.ti-cash::before,.ti-cash.big::before,h4 .ti.ti-cloud::before{content:'';display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:var(--ii) center/contain no-repeat;-webkit-mask:none;mask:none}
+.ti.ti-layout-dashboard::before,.ti.ti-chart-pie::before,.ti.ti-chart-candle::before,.ti.ti-building-bank::before,.ti.ti-credit-card::before,.ti.ti-pig::before,.ti.ti-pig-money::before,.ti.ti-activity::before,.ti.ti-flag::before,.ti.ti-list-details::before,.ti.ti-clipboard::before,.ti.ti-settings::before,.ti.ti-bell::before,.ti.ti-bell-ringing::before,.ti.ti-moon::before,.ti.ti-sun::before,.ti.ti-message-chatbot::before,.ti.ti-brand-telegram::before,.ti.ti-calendar-dollar::before,.ti.ti-calendar-stats::before,.ti.ti-crystal-ball::before,.ti.ti-chart-dots-3::before,.ti.ti-target-arrow::before,.ti.ti-receipt::before,.ti.ti-history::before,.ti.ti-database::before,.ti.ti-bolt::before,.ti.ti-device-desktop::before,.ti.ti-coin::before,.ti.ti-eye-off::before,header #srchBtn .ti.ti-search::before,#privBtn .ti.ti-eye::before,#privBtn .ti.ti-eye-off::before,#bnavMoreBtn .ti.ti-menu-2::before,[data-goto="tx"] .ti.ti-plus::before,[data-side-goto="tx"] .ti.ti-plus::before,[data-goto="div"] .ti.ti-coin::before,[data-side-goto="div"] .ti.ti-coin::before,#assetsCard .ti.ti-chart-candle::before,[data-repay-add] .ti.ti-cash::before,.ti-cash.big::before,h4 .ti.ti-cloud::before{content:'';display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:var(--ii) center/contain no-repeat;-webkit-mask:none;mask:none}
 .ti.ti-layout-dashboard{--ii:url(icons/tree.webp?v=20261201a)}
 .ti.ti-chart-pie{--ii:url(icons/basket.webp?v=20261201a)}
 .ti.ti-chart-candle{--ii:url(icons/cart.webp?v=20261201a)}
@@ -640,6 +640,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .ti.ti-pig{--ii:url(icons/jar.webp?v=20261201a)}
 .ti.ti-pig-money{--ii:url(icons/jar.webp?v=20261201a)}
 .ti.ti-activity{--ii:url(icons/vane.webp?v=20261201a)}
+.ti.ti-flag{--ii:url(icons/hourglass.webp?v=20261201a)}
 .ti.ti-list-details{--ii:url(icons/notebook.webp?v=20261201a)}
 .ti.ti-clipboard{--ii:url(icons/clipboard.webp?v=20261201a)}
 .ti.ti-settings{--ii:url(icons/windmill.webp?v=20261201a)}
@@ -676,6 +677,59 @@ h4 .ti.ti-cloud{--ii:url(icons/cloudsync.webp?v=20261201a)}
 header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .ti::before{width:1.2em;height:1.2em}
 :root[data-bs-theme="dark"] .btn-primary{color:#13210f;--tblr-btn-color:#13210f;--tblr-btn-hover-color:#13210f;--tblr-btn-active-color:#13210f}
 .brand-ic{width:30px;height:30px;border-radius:8px;margin-right:.5rem;box-shadow:0 1px 4px rgba(0,0,0,.2);flex-shrink:0}
+/* ===== 退休規劃 ===== */
+#retireView{max-width:760px}
+.rt-hero{background:linear-gradient(150deg,#1a56a0 0%,#2f7fd3 60%,#4a9be6 100%);color:#fff;border-radius:20px;padding:18px 20px 12px;box-shadow:0 10px 28px rgba(32,107,196,.22)}
+.rt-top{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.rt-seg{display:inline-grid;grid-template-columns:1fr 1fr;background:rgba(255,255,255,.18);border-radius:999px;padding:3px}
+.rt-seg button{border:0;background:none;color:#fff;border-radius:999px;padding:5px 14px;min-height:34px;cursor:pointer;white-space:nowrap;font-size:.875rem}
+.rt-seg button.on{background:#fff;color:#1a56a0;font-weight:700}
+.rt-date{font-size:.875rem;color:#dbe9fa;white-space:nowrap}
+.rt-lab{font-size:.875rem;color:#dbe9fa;margin-top:14px}
+.rt-big{font-size:clamp(2.8rem,11vw,4rem);font-weight:700;line-height:1;letter-spacing:-.02em;margin-top:2px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-big small{font-size:1.1rem;font-weight:400;margin-left:6px;color:#dbe9fa;letter-spacing:0}
+.rt-sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;font-size:.875rem;color:#dbe9fa;min-height:28px}
+.rt-pill{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700;white-space:nowrap}
+.rt-pill.up{background:#e6f7ea;color:#2b8a3e}
+.rt-track{position:relative;margin:18px 4px 0}
+.rt-track input{width:100%;appearance:none;-webkit-appearance:none;height:40px;background:transparent;margin:0;position:relative;z-index:2;cursor:pointer}
+.rt-track input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.28) var(--p))}
+.rt-track input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.28) var(--p))}
+.rt-track input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;border-radius:50%;background:#fff;border:0;margin-top:-10px;box-shadow:0 0 0 6px rgba(255,255,255,.25),0 2px 6px rgba(0,0,0,.25)}
+.rt-track input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:0;box-shadow:0 0 0 6px rgba(255,255,255,.25)}
+.rt-dots{position:absolute;left:0;right:0;top:17px;height:6px;pointer-events:none;z-index:3}
+.rt-dots i{position:absolute;top:0;width:6px;height:6px;margin-left:-3px;border-radius:50%;background:#1a56a0;opacity:.55}
+.rt-yrs{position:relative;height:20px;font-size:.75rem;color:#dbe9fa;margin:0 4px}
+.rt-yrs span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.rt-yrs span:first-child{transform:none}
+.rt-yrs span:last-child{transform:translateX(-100%)}
+.rt-blocks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
+.rt-blk{background:var(--tblr-bg-surface);border:1px solid var(--tblr-border-color);border-radius:16px;padding:14px 16px}
+.rt-blk.wide{grid-column:1/-1}
+.rt-bh{display:flex;align-items:center;gap:8px;font-size:.875rem;color:var(--tblr-secondary-color)}
+.rt-bh i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-size:1rem;flex:none}
+.rt-ic1{background:rgba(32,107,196,.12);color:#206bc4}
+.rt-ic2{background:rgba(47,179,68,.14);color:#2f9e44}
+.rt-ic3{background:rgba(247,103,7,.13);color:#e8590c}
+.rt-bv{font-size:clamp(1.5rem,5vw,1.9rem);font-weight:700;line-height:1.2;margin-top:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-bv small{font-size:.95rem;font-weight:400;color:var(--tblr-secondary-color);margin-left:3px}
+.rt-bs{font-size:.8125rem;color:var(--tblr-secondary-color);margin-top:2px}
+.rt-split{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:12px 0 8px;background:var(--tblr-border-color)}
+.rt-split span{display:block;height:100%}
+.rt-leg{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.8125rem;color:var(--tblr-secondary-color)}
+.rt-leg b{color:var(--tblr-body-color);font-variant-numeric:tabular-nums;margin-left:4px}
+.rt-leg i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px}
+.rt-cta{display:flex;justify-content:space-between;align-items:center;width:100%;margin-top:12px;background:var(--tblr-bg-surface);border:1px solid var(--tblr-border-color);color:var(--tblr-primary);border-radius:14px;padding:12px 16px;min-height:48px;cursor:pointer;font-size:.9375rem}
+.rt-cta:hover{border-color:var(--tblr-primary)}
+.rt-foot{color:var(--tblr-secondary-color);font-size:.8125rem;margin:8px 4px 0}
+.rt-steps>div{display:grid;grid-template-columns:7em minmax(0,1fr) auto;gap:4px 12px;align-items:baseline;padding:10px 0;border-bottom:1px solid var(--tblr-border-color);font-size:.875rem}
+.rt-steps>div:last-child{border-bottom:0}
+.rt-steps .k{font-weight:700}
+.rt-steps .f{color:var(--tblr-secondary-color);overflow-wrap:anywhere}
+.rt-steps .n{font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rt-steps>div.tot{background:rgba(32,107,196,.09);border-radius:8px;padding-inline:10px;border-bottom-color:transparent;margin:2px 0}
+.rt-sum .rt-big{font-size:clamp(2.2rem,9vw,3rem)}
+@media (max-width:575.98px){.rt-blk{padding:12px 14px}.rt-hero{padding:16px 16px 10px}.rt-steps>div{grid-template-columns:minmax(0,1fr) auto}.rt-steps .f{grid-column:1/-1;grid-row:2}}
 </style>
 </head>
 <body>
@@ -722,6 +776,8 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
           <label class="btn" for="vSavings"><i class="ti ti-pig me-1"></i><span id="savTab">存款</span></label>
           <input type="radio" class="btn-check" name="view" id="vSignal" value="signal">
           <label class="btn" for="vSignal"><i class="ti ti-activity me-1"></i>訊號監控</label>
+          <input type="radio" class="btn-check" name="view" id="vRetire" value="retire">
+          <label class="btn" for="vRetire"><i class="ti ti-flag me-1"></i>退休規劃</label>
         </div>
         <div class="row g-2 align-items-center" data-view="overview">
           <div class="col min-w-0">
@@ -848,6 +904,13 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
           <div class="col min-w-0">
             <div class="page-pretitle">持有中的 ETF＋大盤</div>
             <h2 class="page-title">訊號監控</h2>
+          </div>
+        </div>
+        <div class="row g-2 align-items-center d-none" data-view="retire">
+          <div class="col min-w-0">
+            <button type="button" class="btn btn-ghost-secondary btn-sm mb-1 d-none" id="rtBack"><i class="ti ti-chevron-left me-1"></i>退休規劃</button>
+            <div class="page-pretitle" id="rtPre">退伍試算</div>
+            <h2 class="page-title" id="rtTitle">退休規劃</h2>
           </div>
         </div>
         <div class="row g-2 align-items-center d-none" data-view="savings">
@@ -1132,6 +1195,9 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
         <!-- ===== 存款（家人寄放的活期存款） ===== -->
         <div class="row row-cards d-none" data-view="savings" id="savingsView"></div>
 
+        <!-- ===== 退休規劃（軍職退伍試算；個人資料只存在帳本資料 dataExtra.retire，不寫進程式） ===== -->
+        <div class="row row-cards d-none" data-view="retire"><div class="col-12" id="retireView"></div></div>
+
         <!-- ===== 訊號監控：進場訊號（ETF 條件＋大盤條件＋VIX） ===== -->
         <div class="row row-cards d-none" data-view="signal"><div class="col-12">
             <div class="card mb-3" id="sigVizCard">
@@ -1322,6 +1388,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
   <button type="button" title="信用貸款" class="it" data-go="vCredit" data-v="credit"><i class="ti ti-credit-card"></i><span class="lbl">信用貸款</span></button>
   <button type="button" title="存款" class="it" data-go="vSavings" data-v="savings"><i class="ti ti-pig"></i><span class="lbl" id="sideSavTab">存款</span></button>
   <button type="button" title="訊號監控" class="it" data-go="vSignal" data-v="signal"><i class="ti ti-activity"></i><span class="lbl">訊號監控</span></button>
+  <button type="button" title="退休規劃" class="it" data-go="vRetire" data-v="retire"><i class="ti ti-flag"></i><span class="lbl">退休規劃</span></button>
   <div class="sep"><span class="lbl">功能</span></div>
   <button type="button" title="交易紀錄" class="it" data-menu="#buys" data-v="buys"><i class="ti ti-list-details"></i><span class="lbl">交易紀錄</span></button>
   <button type="button" title="貼上匯入" class="it" data-menu="#paste" data-v="paste"><i class="ti ti-clipboard"></i><span class="lbl">貼上匯入</span></button>
@@ -1339,6 +1406,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
   <div class="bnav-more d-none" id="bnavMore" role="menu">
     <a href="#credit" role="menuitem" data-go="vCredit"><i class="ti ti-credit-card"></i>信用貸款</a>
     <a href="#savings" role="menuitem" data-go="vSavings"><i class="ti ti-pig"></i><span id="bnavSavLbl">存款</span></a>
+    <a href="#retire" role="menuitem" data-go="vRetire"><i class="ti ti-flag"></i>退休規劃</a>
     <a href="#buys" role="menuitem" data-menu="#buys"><i class="ti ti-list-details"></i>交易紀錄（全部）</a>
     <a href="#paste" role="menuitem" data-menu="#paste"><i class="ti ti-clipboard"></i>貼上匯入</a>
     <a href="#settings" role="menuitem" data-menu="#settings"><i class="ti ti-settings"></i>設定（股價、同步、備份）</a>
@@ -4502,6 +4570,188 @@ function applyEtfMode() {
   $('#etfTitle').classList.toggle('d-none', !etfOpen && !ovSec);
   $('#ovPre').textContent = etfOpen ? `投資總覽・${SEC_NAME[secOf(sym)]}` : ovSec ? '' : '投資總覽';   // 列表頁上面已有「投資總覽」返回鍵
 }
+// ===== 退休規劃（軍職退伍試算；2026/12 使用者要求）=====
+// 個人資料（起役日、滿退日、補繳年資、階級俸級）只存在帳本資料的 dataExtra.retire（跟著加密同步與備份），不寫進程式。
+// 本俸用志願役現役軍人俸表的俸點 × 現行折算額（114/1/1 起；有新俸額表時只改 RT_PAY）。
+const RT_PAY = {label: '114 年', seg: [[160, 83.6], [220, 54.1], [790, 76.6], [800, 327.7], [1e9, 459.59]]};
+const RT_RANKS = {major: ['少校', 430, 15], ltcol: ['中校', 490, 15], col: ['上校', 550, 20]};
+const RT_CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
+const RT_DAY = 864e5;
+let rtCalc = false, rtPos = null;
+const rtD = s => { const [y, m, d] = String(s).split('-').map(Number); return Date.UTC(y, m - 1, d || 1); };
+const rtYmd = t => { const x = new Date(t); return [x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate()]; };
+const rtDs = t => rtYmd(t).join('/');
+const rtDim = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+const rtAddY = (t, n) => { const [y, m, d] = rtYmd(t); return Date.UTC(y + n, m - 1, d); };
+const rtYm = mo => `${Math.floor(mo / 12)} 年${mo % 12 ? ` ${mo % 12} 個月` : ''}`;
+const rtToday = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+function rtCfg() {
+  const c = dataExtra.retire;
+  return c && c.start && c.end && RT_RANKS[c.rank] ? c : null;
+}
+function rtPay(pt) {   // 俸點 → 本俸，分段累計，不足 10 元以 10 元計
+  let v = 0, lo = 0;
+  for (const [hi, r] of RT_PAY.seg) { if (pt > lo) v += (Math.min(pt, hi) - lo) * r; lo = hi; }
+  return Math.ceil(v / 10 - 1e-9) * 10;
+}
+function rtSpan(s, eIncl) {   // 起日到迄日（含迄日）幾年幾月幾天
+  const [sy, sm, sd] = rtYmd(s), [ey, em, ed] = rtYmd(eIncl + RT_DAY);
+  let y = ey - sy, m = em - sm, d = ed - sd;
+  if (d < 0) { m--; d += rtDim(ey, em - 1 || 12); }
+  if (m < 0) { y--; m += 12; }
+  return {y, m, d, months: y * 12 + m};
+}
+function rtInsBase(sp) {   // 軍人保險條例第 16 條：退伍給付基數（最多 45）
+  const inc = k => k <= 5 ? (k === 5 ? 5 : 0) : k <= 10 ? 1 : k <= 15 ? 2 : k <= 20 ? 3 : 1;
+  let b = 0; for (let k = 1; k <= sp.y; k++) b += inc(k);
+  const part = sp.m + (sp.d > 0 ? 1 : 0);
+  if (part && sp.y >= 5) b += inc(sp.y + 1) * part / 12;
+  return Math.min(45, b);
+}
+function rtCalcAt(c, endT) {
+  const [rkName, base, step] = RT_RANKS[c.rank], pm = +c.pm || 7, start = rtD(c.start);
+  const lvAt = t => { const [y, m] = rtYmd(t); return Math.max(1, Math.min(12, (+c.lv || 1) + (y - (+c.lvYear || y)) - (m < pm ? 1 : 0))); };
+  const payAt = t => rtPay(base + step * (lvAt(t) - 1));
+  const svc = rtSpan(start, endT), extra = +c.extra || 0;
+  const totM = svc.months + (svc.d > 0 ? 1 : 0) + extra * 12;
+  const rate = totM >= 240 ? Math.min(.9, .55 + .02 * (totM - 240) / 12) : 0;   // 服役條例第 26 條：20 年 55%，每年加 2%，軍官最高 90%
+  const lumpB = Math.min(60, 1.5 * totM / 12);
+  const fifth = Math.floor(svc.months / 5);   // 最後 1/5 年資（畸零日不計，取整數月）
+  const [ey, em] = rtYmd(endT); let sum = 0;
+  for (let i = 1; i <= fifth; i++) sum += payAt(Date.UTC(ey, em - 1 - i, 15));
+  const avg = fifth ? sum / fifth : 0, finalPay = payAt(endT);
+  const monthly = Math.round(avg * 2 * rate), lump = Math.round(finalPay * 2 * lumpB);
+  const ins = rtInsBase(svc), insAmt = Math.round(finalPay * ins);
+  // 第 26 條第 7 項：86/1/1～107/6/30 的年資每年加發 0.5 個基數一次退伍金，最多 10 個；畸零天數按天精算（使用者要求）
+  const s0 = Math.max(start, rtD('1997-01-01')), e0 = Math.min(endT, rtD('2018-06-30'));
+  let yrs = 0; while (rtAddY(s0, yrs + 1) <= e0 + RT_DAY) yrs++;
+  const days = e0 >= s0 ? Math.round((e0 - rtAddY(s0, yrs)) / RT_DAY) + 1 : 0;
+  const addB = Math.min(10, .5 * (yrs + days / 365)), addAmt = Math.round(finalPay * 2 * addB);
+  return {svc, extra, rkName, totM, rate, lumpB, fifth, avg, finalPay, lv: lvAt(endT), monthly, lump, ins, insAmt, yrs, days, addB, addAmt, cash: insAmt + addAmt, be: monthly ? Math.ceil(lump / monthly) : 0};
+}
+// 滑桿：0＝今天，MS＝滿退日，一格一個月
+function rtSpanM(c) { return Math.max(1, Math.round((rtD(c.end) - rtToday()) / RT_DAY / 30.44)); }
+function rtTAt(c, k) {
+  const MS = rtSpanM(c); if (k >= MS) return rtD(c.end);
+  const [y, m, d] = rtYmd(rtToday()), mm = m - 1 + k, yy = y + Math.floor(mm / 12), m2 = mm % 12;
+  return Date.UTC(yy, m2, Math.min(d, rtDim(yy, m2 + 1)));
+}
+const rtFullName = c => `${rtSpan(rtD(c.start), rtD(c.end)).y} 年滿退`;
+const rtLabel = (c, k) => k >= rtSpanM(c) ? rtFullName(c) : k === 0 ? '現在退' : `再服役 ${rtYm(k)}`;
+function rtFormHtml(c) {
+  const v = c || {start: '', end: '', extra: 0, rank: 'ltcol', lv: '', pm: 7};
+  return `<div class="row g-2">
+    <div class="col-6 col-md-4"><label class="form-label small">起役／起保日</label><input type="date" class="form-control" data-rt="start" value="${esc(v.start)}"></div>
+    <div class="col-6 col-md-4"><label class="form-label small">滿退日（預定退伍日）</label><input type="date" class="form-control" data-rt="end" value="${esc(v.end)}"></div>
+    <div class="col-6 col-md-4"><label class="form-label small">補繳年資（年，計入俸率與退伍金）</label><input type="number" class="form-control" data-rt="extra" min="0" max="10" step="0.5" value="${esc(v.extra)}"></div>
+    <div class="col-6 col-md-4"><label class="form-label small">階級</label><select class="form-select" data-rt="rank">${Object.entries(RT_RANKS).map(([k, r]) => `<option value="${k}"${k === v.rank ? ' selected' : ''}>${r[0]}</option>`).join('')}</select></div>
+    <div class="col-6 col-md-4"><label class="form-label small">目前俸級</label><input type="number" class="form-control" data-rt="lv" min="1" max="12" step="1" value="${esc(v.lv)}"></div>
+    <div class="col-6 col-md-4"><label class="form-label small">每年晉級月份</label><input type="number" class="form-control" data-rt="pm" min="1" max="12" step="1" value="${esc(v.pm || 7)}"></div>
+  </div>`;
+}
+function rtReadForm(box) {
+  const g = k => box.querySelector(`[data-rt=${k}]`).value;
+  const pm = Math.min(12, Math.max(1, +g('pm') || 7)), [ty, tm] = rtYmd(rtToday());
+  return {start: g('start'), end: g('end'), extra: Math.max(0, +g('extra') || 0), rank: g('rank'), lv: Math.min(12, Math.max(1, Math.round(+g('lv') || 1))), pm, lvYear: tm >= pm ? ty : ty - 1};
+}
+function renderRetire() {
+  const box = $('#retireView'), c = rtCfg();
+  $('#rtBack').classList.toggle('d-none', !(rtCalc && c));
+  $('#rtTitle').textContent = rtCalc && c ? '算式與基本資料' : '退休規劃';
+  $('#rtPre').classList.toggle('d-none', !!(rtCalc && c));
+  if (!c) {
+    box.innerHTML = `<div class="card"><div class="card-body">
+      <h3 class="card-title mb-1">先填基本資料</h3><div class="text-secondary small mb-3">只存在這個帳本（跟著加密同步與備份），不會寫進網站程式。</div>
+      <div id="rtForm">${rtFormHtml(null)}</div>
+      <button type="button" class="btn btn-primary mt-3" id="rtStart">開始試算</button></div></div>`;
+    return;
+  }
+  const MS = rtSpanM(c); if (rtPos === null || rtPos > MS) rtPos = MS;
+  if (rtCalc) { renderRetireCalc(c); return; }
+  box.innerHTML = `<section class="rt-hero">
+      <div class="rt-top"><div class="rt-seg"><button type="button" data-rt-j="now">現在退</button><button type="button" data-rt-j="full">${rtFullName(c)}</button></div><span class="rt-date" id="rtDate"></span></div>
+      <div class="rt-lab">每月退休俸</div>
+      <div class="rt-big" id="rtBig"></div>
+      <div class="rt-sub" id="rtSub"></div>
+      <div class="rt-track"><input type="range" id="rtRange" min="0" max="${MS}" value="${rtPos}" aria-label="退伍日"><div class="rt-dots" id="rtDots"></div></div>
+      <div class="rt-yrs" id="rtYrs"></div>
+    </section>
+    <div class="rt-blocks" id="rtBlocks"></div>
+    <button type="button" class="rt-cta" id="rtGo"><span>這天的算式與基本資料</span><i class="ti ti-chevron-right"></i></button>
+    <div class="rt-foot">本俸依 ${RT_PAY.label}現行俸額表計算，有新俸額表時再更新。試算僅供參考，實際以核定為準。</div>`;
+  rtUpdate();
+}
+function rtUpdate() {
+  const c = rtCfg(); if (!c || !$('#rtRange')) return;
+  const MS = rtSpanM(c), k = Math.min(rtPos, MS), t = rtTAt(c, k), x = rtCalcAt(c, t), full = k >= MS, now = rtCalcAt(c, rtToday());
+  $('#rtRange').style.setProperty('--p', (k / MS * 100) + '%');
+  $('#rtDate').textContent = rtDs(t) + ' 退伍';
+  $('#rtBig').innerHTML = x.monthly ? `${fmt(x.monthly)}<small>元</small>` : '<span style="font-size:.5em">未滿 20 年，不能領月退</span>';
+  $('#rtSub').innerHTML = k === 0 ? `<span>今天退伍</span><span class="rt-pill">年資 ${(x.totM / 12).toFixed(1)} 年・俸率 ${(x.rate * 100).toFixed(0)}%</span>`
+    : `<span>${full ? `服役滿 ${x.svc.y} 年` : `再服役 ${rtYm(k)}`}</span>${now.monthly ? `<span class="rt-pill up">比現在退 +${fmt(x.monthly - now.monthly)}／月</span>` : ''}`;
+  const js = [], [ty] = rtYmd(rtToday()), [ey] = rtYmd(rtD(c.end)), pm = +c.pm || 7;
+  for (let y = ty; y <= ey; y++) { const kk = Math.round((Date.UTC(y, pm - 1, 6) - rtToday()) / RT_DAY / 30.44); if (kk > 0 && kk < MS) js.push([kk, y]); }
+  $('#rtDots').innerHTML = js.map(([kk]) => `<i style="left:${kk / MS * 100}%"></i>`).join('');
+  const W = $('#rtYrs').clientWidth || 300, labs = [[0, '現在']]; let last = 0;
+  for (const [kk, y] of js) { const px = kk / MS * W; if (px - last >= 46 && W - px >= 62) { labs.push([kk, String(y)]); last = px; } }
+  labs.push([MS, `${rtSpan(rtD(c.start), rtD(c.end)).y} 年`]);
+  $('#rtYrs').innerHTML = labs.map(([kk, l]) => `<span style="left:${kk / MS * 100}%">${l}</span>`).join('');
+  const ip = x.cash ? x.insAmt / x.cash * 100 : 0;
+  $('#rtBlocks').innerHTML =
+    `<div class="rt-blk wide"><div class="rt-bh"><i class="ti ti-cash rt-ic1"></i>退伍時一次拿到</div><div class="rt-bv">${fmt(x.cash)}<small>元</small></div>` +
+    `<div class="rt-split"><span style="width:${ip}%;background:#206bc4"></span><span style="width:${100 - ip}%;background:#74b0ef"></span></div>` +
+    `<div class="rt-leg"><span><i style="background:#206bc4"></i>軍保 ${+x.ins.toFixed(2)} 個基數<b>${fmt(x.insAmt)}</b></span><span><i style="background:#74b0ef"></i>加發退伍金<b>${fmt(x.addAmt)}</b></span></div></div>` +
+    `<div class="rt-blk"><div class="rt-bh"><i class="ti ti-trending-up rt-ic2"></i>月退追平一次領</div><div class="rt-bv">${x.be || '—'}<small>個月</small></div><div class="rt-bs">${x.be ? `約 ${rtYm(x.be)}<br>` : ''}一次退伍金 ${fmt(x.lump)}</div></div>` +
+    `<div class="rt-blk"><div class="rt-bh"><i class="ti ti-star rt-ic3"></i>年資／俸率</div><div class="rt-bv">${(x.totM / 12).toFixed(1)}<small>年</small> ${(x.rate * 100).toFixed(0)}<small>%</small></div><div class="rt-bs">含補繳 ${x.extra} 年・${x.rkName}${RT_CN[x.lv]}級<br>本俸 ${fmt(x.finalPay)}</div></div>`;
+  document.querySelectorAll('[data-rt-j]').forEach(b => b.classList.toggle('on', (b.dataset.rtJ === 'now' && k === 0) || (b.dataset.rtJ === 'full' && full)));
+}
+function renderRetireCalc(c) {
+  const k = Math.min(rtPos, rtSpanM(c)), t = rtTAt(c, k), x = rtCalcAt(c, t), sv = x.svc;
+  const step = (a, f, n, tot) => `<div class="${tot ? 'tot' : ''}"><span class="k">${a}</span><span class="f">${f}</span><span class="n">${n}</span></div>`;
+  $('#retireView').innerHTML = `<section class="rt-hero rt-sum">
+      <div class="rt-top"><b>${rtLabel(c, k)}</b><span class="rt-date">${rtDs(t)} 退伍</span></div>
+      <div class="rt-lab">每月退休俸</div><div class="rt-big">${x.monthly ? `${fmt(x.monthly)}<small>元</small>` : '<span style="font-size:.5em">未滿 20 年</span>'}</div>
+      <div class="rt-sub"><span>一次拿到 ${fmt(x.cash)}</span><span>追平 ${x.be || '—'} 個月</span></div>
+    </section>
+    <div class="card mt-3"><div class="card-body">
+      <h3 class="card-title">基本資料</h3><div id="rtForm">${rtFormHtml(c)}</div>
+      <div class="text-secondary small mt-2">改了會自動存檔並重算；「現在退」用同一份資料、退伍日是今天。</div></div></div>
+    <div class="card mt-3"><div class="card-body"><h3 class="card-title">算式</h3><div class="rt-steps">` +
+    step('退伍時本俸', `${x.rkName}${RT_CN[x.lv]}級（${RT_PAY.label}俸額表）`, fmt(x.finalPay)) +
+    step('年資', `實際 ${sv.y} 年 ${sv.m} 月 ${sv.d} 天＋補繳 ${x.extra} 年`, (x.totM / 12).toFixed(2) + ' 年') +
+    step('俸率', '20 年 55%，之後每年加 2%', (x.rate * 100).toFixed(1) + '%') +
+    step('平均本俸', `最後 1/5 年資 ${sv.months}÷5 ＝ ${x.fifth} 個月的平均`, fmt(x.avg)) +
+    step('每月退休俸', `${fmt(x.avg)} × 2 × ${(x.rate * 100).toFixed(1)}%`, fmt(x.monthly), 1) +
+    step('軍保', `${+x.ins.toFixed(3)} 個基數 × ${fmt(x.finalPay)}`, fmt(x.insAmt)) +
+    step('加發退伍金', `86/1/1～107/6/30：${x.yrs} 年 ${x.days} 天 × 0.5 ＝ ${x.addB.toFixed(4)} 個基數 × ${fmt(x.finalPay * 2)}`, fmt(x.addAmt)) +
+    step('一次拿到', '軍保＋加發退伍金', fmt(x.cash), 1) +
+    step('一次退伍金', `若改領：${+x.lumpB.toFixed(3)} 個基數 × ${fmt(x.finalPay * 2)}`, fmt(x.lump)) +
+    step('追平', x.monthly ? `${fmt(x.lump)} ÷ ${fmt(x.monthly)}` : '不能領月退', x.be ? x.be + ' 個月' : '—', 1) +
+    `</div></div></div>
+    <div class="card mt-3"><div class="card-body"><h3 class="card-title">萬一領月退期間過世</h3><div class="rt-steps">` +
+    step('未滿 1 年', '遺屬拿一次退伍金全額', fmt(x.lump)) +
+    step('1～3 年', '一次退伍金扣掉已領月退的餘額，最少一半', '≥ ' + fmt(x.lump / 2)) +
+    step('3 年以上', `餘額＋6 個基數${x.be ? `；領滿 ${x.be} 個月後沒有餘額` : ''}`, '≥ ' + fmt(x.finalPay * 12)) +
+    `</div></div></div>`;
+}
+$('#retireView').addEventListener('input', e => { if (e.target.id === 'rtRange') { rtPos = +e.target.value; rtUpdate(); } });
+$('#retireView').addEventListener('change', e => {
+  if (!e.target.closest('#rtForm') || !rtCfg()) return;
+  const n = rtReadForm($('#rtForm')); if (!n.start || !n.end || rtD(n.end) <= rtD(n.start)) return;
+  dataExtra.retire = n; save(); renderRetire();
+});
+$('#retireView').addEventListener('click', e => {
+  const j = e.target.closest('[data-rt-j]'); if (j) { rtPos = j.dataset.rtJ === 'now' ? 0 : rtSpanM(rtCfg()); rtUpdate(); return; }
+  if (e.target.closest('#rtGo')) { location.hash = 'retire-calc'; return; }
+  if (e.target.closest('#rtStart')) {
+    const n = rtReadForm($('#rtForm'));
+    if (!n.start || !n.end) { toast('請填起役日和滿退日', 'warning'); return; }
+    if (rtD(n.end) <= rtD(n.start)) { toast('滿退日要在起役日之後', 'warning'); return; }
+    dataExtra.retire = n; rtPos = null; save(); renderRetire();
+  }
+});
+$('#rtBack').addEventListener('click', () => { if (location.hash === '#retire-calc' && history.length > 1) history.back(); else location.hash = 'retire'; });
+addEventListener('resize', () => { if (view === 'retire' && !rtCalc) rtUpdate(); });
 function showView(v) {
   for (const k in charts) if (charts[k]) charts[k].__growKey = null;   // 換頁後長條圖進場動畫重播
   const m = /^etf-(.+)$/.exec(v || '');
@@ -4511,11 +4761,12 @@ function showView(v) {
   if (!(m || v === 'buys')) returnToBuys = returnToBuys && false;
   applyEtfMode(); renderSavTab();
   v = m || v === 'etf' || v === 'stock' ? 'overview' : v;
-  view = ['pledge', 'credit', 'savings', 'signal', 'buys', 'paste', 'settings'].includes(v) ? v : 'overview';   // 舊的 #chat（問 AI 已移除）會回到投資總覽
+  if (v === 'retire-calc') { rtCalc = true; v = 'retire'; } else if (v === 'retire') rtCalc = false;
+  view = ['pledge', 'credit', 'savings', 'signal', 'retire', 'buys', 'paste', 'settings'].includes(v) ? v : 'overview';   // 舊的 #chat（問 AI 已移除）會回到投資總覽
   document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('d-none', el.dataset.view !== view));
   document.querySelectorAll('[name=view]').forEach(r => { r.checked = r.value === view; });
   document.querySelectorAll('#bnav [data-go]').forEach(b => { const on = $('#' + b.dataset.go).value === view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
-  $('#bnavMoreBtn').classList.toggle('on', ['buys', 'paste', 'settings', 'credit', 'savings'].includes(view));   // 功能表裡的頁面（含信貸、存款）：亮「功能」
+  $('#bnavMoreBtn').classList.toggle('on', ['buys', 'paste', 'settings', 'credit', 'savings', 'retire'].includes(view));   // 功能表裡的頁面（含信貸、存款）：亮「功能」
   // 電腦版左側導覽列：目前頁面亮起；投資總覽底下的 ETF 存股／個股買賣依目前所在區塊亮起
   document.querySelectorAll('#sideNav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view && !(view === 'overview' && ovSec)));
   document.querySelectorAll('#sideNav [data-hash]').forEach(b => b.classList.toggle('on', view === 'overview' && ovSec === b.dataset.hash));
@@ -4526,11 +4777,12 @@ function showView(v) {
   if (view === 'pledge') renderPledge();
   else if (view === 'credit') renderCredit();
   else if (view === 'savings') renderSavings();
+  else if (view === 'retire') renderRetire();
   else if (view === 'signal') { renderSignals(); loadSignalBars(); }
   else if (view === 'buys') renderBuys();
   else if (view === 'paste' || view === 'settings') { renderSyncStatus(); renderStorageMsg(); renderSnapshots(); if (view === 'settings') tgRefresh(); }
   else { renderAll(); Object.values(charts).forEach(ch => !ch.isDisposed() && ch.getDom().offsetParent && ch.resize()); }   // 只調整看得到的圖表
-  const want = view === 'overview' && etfOpen ? `etf-${sym}` : view === 'overview' && ovSec ? ovSec : view;
+  const want = view === 'overview' && etfOpen ? `etf-${sym}` : view === 'overview' && ovSec ? ovSec : view === 'retire' && rtCalc ? 'retire-calc' : view;
   if (view !== 'overview') window.scrollTo({top: 0});
   if (location.hash.slice(1) !== want) { try { history.replaceState(null, '', '#' + want); } catch (e) {} }
   renderRemind();
@@ -5143,6 +5395,7 @@ document.querySelectorAll('[name=view]').forEach(r => r.addEventListener('click'
   if (v === 'pledge') { pledgeSection = null; pledgeBroker = null; $('#loanFormCard').classList.add('d-none'); $('#repayFormCard').classList.add('d-none'); }
   if (v === 'credit') creditDetail = false;
   if (v === 'savings') { savEditId = null; savOpen = {form: false, list: false}; }
+  if (v === 'retire') rtCalc = false;
   if (location.hash.slice(1) === v) showView(v); else location.hash = v;
   window.scrollTo({top: 0});
 }));
