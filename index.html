@@ -44,10 +44,6 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.48.0/dist/tabler-icons.min.css">
 <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
 <style>
-/* 導覽列字型（2026/12 使用者要求）：莫大毛筆 Bakudai 粗體，只取導覽文字用到的字（約 26KB，fonts/ledger-nav-brush.woff2）；
-   OFL 授權有保留名稱 Bakudai，取子集算修改，所以改名 LedgerNavBrush。導覽加了新字要重新取子集，沒收進的字（例如存款名稱）會用一般字型 */
-@font-face{font-family:"LedgerNavBrush";src:url("fonts/ledger-nav-brush.woff2?v=20261207b") format("woff2");font-weight:700;font-style:normal;font-display:swap}
-#sideNav .lbl,#sideNav .brand,#bnav>button,#bnavMore a{font-family:"LedgerNavBrush",var(--tblr-font-sans-serif);font-weight:700}
 :root{
   --tblr-font-sans-serif:"Iansui","Inter",-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;
   --series-1:#2a78d6; --series-2:#eb6834;
