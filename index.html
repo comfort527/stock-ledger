@@ -246,6 +246,7 @@ button.sym-chip .rows{border-top:0;background:var(--tblr-bg-surface-secondary);b
   .side-mini .side-nav .side-top{justify-content:center}
   .side-mini .side-nav button.it,.side-mini .side-nav button.it.sub{justify-content:center;padding:10px 0;gap:0}
   .side-mini .side-nav button.it.sub .ti{font-size:1.05rem}
+  .side-mini .side-nav button.it.grp{display:none}   /* 收合時只留兩個子項目圖示，群組標題點了也是到股票質押，不重複放 */
   .side-mini .side-nav .sep{padding:8px 0 4px;margin:6px 8px 0;border-top:1px solid var(--tblr-border-color)}
   .side-mini .side-nav .act .btn{padding-left:0;padding-right:0}
   .side-mini .side-nav .act .btn .ti{margin:0!important}
@@ -627,7 +628,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .ti.ti-currency-dollar{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M16.4 8c-.6-1.4-2.2-2.4-4.2-2.4-2.4 0-4 1.3-4 3 0 4 8.6 2.2 8.6 6.4 0 1.8-1.8 3.2-4.4 3.2-2.2 0-3.8-1-4.4-2.4M12 3.6v2M12 18.2v2.2%22/%3E%3C/svg%3E")}
 .ti.ti-trending-up{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M3.8 17.2l5.8-5.8 4 4 6.6-6.8M14.6 8.4h5.6v5.6%22/%3E%3C/svg%3E")}
 .ti.ti-chart-arrows-vertical{--ic:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.9%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Cpath d=%22M18.2 20V8.4M15.6 11l2.6-2.6 2.6 2.6M12 20v-6.8M9.4 15.8l2.6-2.6 2.6 2.6M5.8 20V4.6M3.2 7.2l2.6-2.6 2.6 2.6%22/%3E%3C/svg%3E")}
-.ti.ti-layout-dashboard::before,.ti.ti-chart-pie::before,.ti.ti-chart-candle::before,.ti.ti-building-bank::before,.ti.ti-credit-card::before,.ti.ti-pig::before,.ti.ti-pig-money::before,.ti.ti-activity::before,.ti.ti-flag::before,.ti.ti-list-details::before,.ti.ti-clipboard::before,.ti.ti-settings::before,.ti.ti-bell::before,.ti.ti-bell-ringing::before,.ti.ti-moon::before,.ti.ti-sun::before,.ti.ti-message-chatbot::before,.ti.ti-brand-telegram::before,.ti.ti-calendar-dollar::before,.ti.ti-calendar-stats::before,.ti.ti-crystal-ball::before,.ti.ti-chart-dots-3::before,.ti.ti-target-arrow::before,.ti.ti-receipt::before,.ti.ti-history::before,.ti.ti-database::before,.ti.ti-bolt::before,.ti.ti-device-desktop::before,.ti.ti-coin::before,.ti.ti-eye-off::before,header #srchBtn .ti.ti-search::before,#privBtn .ti.ti-eye::before,#privBtn .ti.ti-eye-off::before,#bnavMoreBtn .ti.ti-menu-2::before,[data-goto="tx"] .ti.ti-plus::before,[data-side-goto="tx"] .ti.ti-plus::before,[data-goto="div"] .ti.ti-coin::before,[data-side-goto="div"] .ti.ti-coin::before,#assetsCard .ti.ti-chart-candle::before,[data-repay-add] .ti.ti-cash::before,.ti-cash.big::before,h4 .ti.ti-cloud::before{content:'';display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:var(--ii) center/contain no-repeat;-webkit-mask:none;mask:none}
+.ti.ti-layout-dashboard::before,.ti.ti-chart-pie::before,.ti.ti-chart-candle::before,.ti.ti-building-bank::before,.ti.ti-credit-card::before,.ti.ti-pig::before,.ti.ti-pig-money::before,.ti.ti-activity::before,.ti.ti-flag::before,.ti.ti-cash-banknote::before,.ti.ti-list-details::before,.ti.ti-clipboard::before,.ti.ti-settings::before,.ti.ti-bell::before,.ti.ti-bell-ringing::before,.ti.ti-moon::before,.ti.ti-sun::before,.ti.ti-message-chatbot::before,.ti.ti-brand-telegram::before,.ti.ti-calendar-dollar::before,.ti.ti-calendar-stats::before,.ti.ti-crystal-ball::before,.ti.ti-chart-dots-3::before,.ti.ti-target-arrow::before,.ti.ti-receipt::before,.ti.ti-history::before,.ti.ti-database::before,.ti.ti-bolt::before,.ti.ti-device-desktop::before,.ti.ti-coin::before,.ti.ti-eye-off::before,header #srchBtn .ti.ti-search::before,#privBtn .ti.ti-eye::before,#privBtn .ti.ti-eye-off::before,#bnavMoreBtn .ti.ti-menu-2::before,[data-goto="tx"] .ti.ti-plus::before,[data-side-goto="tx"] .ti.ti-plus::before,[data-goto="div"] .ti.ti-coin::before,[data-side-goto="div"] .ti.ti-coin::before,#assetsCard .ti.ti-chart-candle::before,[data-repay-add] .ti.ti-cash::before,.ti-cash.big::before,h4 .ti.ti-cloud::before{content:'';display:inline-block;width:1.3em;height:1.3em;vertical-align:-.28em;background:var(--ii) center/contain no-repeat;-webkit-mask:none;mask:none}
 .ti.ti-layout-dashboard{--ii:url(icons/tree.webp?v=20261201a)}
 .ti.ti-chart-pie{--ii:url(icons/basket.webp?v=20261201a)}
 .ti.ti-chart-candle{--ii:url(icons/cart.webp?v=20261201a)}
@@ -637,6 +638,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .ti.ti-pig-money{--ii:url(icons/jar.webp?v=20261201a)}
 .ti.ti-activity{--ii:url(icons/vane.webp?v=20261201a)}
 .ti.ti-flag{--ii:url(icons/hourglass.webp?v=20261201a)}
+.ti.ti-cash-banknote{--ii:url(icons/pouch.webp?v=20261201a)}
 .ti.ti-list-details{--ii:url(icons/notebook.webp?v=20261201a)}
 .ti.ti-clipboard{--ii:url(icons/clipboard.webp?v=20261201a)}
 .ti.ti-settings{--ii:url(icons/windmill.webp?v=20261201a)}
@@ -877,7 +879,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
         <div class="row g-2 align-items-center d-none" data-view="pledge">
           <div class="col min-w-0">
             <button type="button" class="btn btn-ghost-secondary btn-sm mb-1 d-none" id="pledgeBack"><i class="ti ti-chevron-left me-1"></i>所有券商</button>
-            <div class="page-pretitle" id="pledgePre">股票質押</div>
+            <div class="page-pretitle" id="pledgePre">借款投資</div>
             <h2 class="page-title" id="pledgeTitle">不限用途借貸</h2>
           </div>
           <div class="col-auto" id="pledgeActions">
@@ -918,7 +920,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
         <div class="row g-2 align-items-center d-none" data-view="credit">
           <div class="col min-w-0">
             <button type="button" class="btn btn-ghost-secondary btn-sm mb-1 d-none" id="creditBack"><i class="ti ti-chevron-left me-1"></i>信用貸款總覽</button>
-            <div class="page-pretitle">信用貸款</div>
+            <div class="page-pretitle">借款投資</div>
             <h2 class="page-title" id="creditTitle">信用貸款</h2>
           </div>
         </div>
@@ -1380,8 +1382,9 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
   <button type="button" title="投資總覽" class="it" data-go="vOverview" data-v="overview"><i class="ti ti-layout-dashboard"></i><span class="lbl">投資總覽</span></button>
   <button type="button" title="ETF 存股" class="it sub" data-hash="etf"><i class="ti ti-chart-pie"></i><span class="lbl">ETF 存股</span></button>
   <button type="button" title="個股買賣" class="it sub" data-hash="stock"><i class="ti ti-chart-candle"></i><span class="lbl">個股買賣</span></button>
-  <button type="button" title="股票質押" class="it" data-go="vPledge" data-v="pledge"><i class="ti ti-building-bank"></i><span class="lbl">股票質押</span></button>
-  <button type="button" title="信用貸款" class="it" data-go="vCredit" data-v="credit"><i class="ti ti-credit-card"></i><span class="lbl">信用貸款</span></button>
+  <button type="button" title="借款投資" class="it grp" data-go="vPledge"><i class="ti ti-cash-banknote"></i><span class="lbl">借款投資</span></button>
+  <button type="button" title="股票質押" class="it sub" data-go="vPledge" data-v="pledge"><i class="ti ti-building-bank"></i><span class="lbl">股票質押</span></button>
+  <button type="button" title="信用貸款" class="it sub" data-go="vCredit" data-v="credit"><i class="ti ti-credit-card"></i><span class="lbl">信用貸款</span></button>
   <button type="button" title="存款" class="it" data-go="vSavings" data-v="savings"><i class="ti ti-pig"></i><span class="lbl" id="sideSavTab">存款</span></button>
   <button type="button" title="訊號監控" class="it" data-go="vSignal" data-v="signal"><i class="ti ti-activity"></i><span class="lbl">訊號監控</span></button>
   <button type="button" title="退休規劃" class="it" data-go="vRetire" data-v="retire"><i class="ti ti-flag"></i><span class="lbl">退休規劃</span></button>
@@ -3967,7 +3970,7 @@ function renderPledge() {
   const detail = pledgeBroker != null, sec = detail ? 'loan' : pledgeSection;
   $('#pledgeBack').classList.toggle('d-none', !sec);
   $('#pledgeBack').innerHTML = `<i class="ti ti-chevron-left me-1"></i>${detail ? '所有券商' : '股票質押'}`;
-  $('#pledgePre').textContent = detail || sec === 'interest' ? '股票質押・借款' : '股票質押';
+  $('#pledgePre').textContent = detail || sec === 'interest' ? '借款投資・股票質押' : '借款投資';
   $('#pledgeTitle').textContent = detail ? pledgeBroker : sec === 'loan' ? '借款' : sec === 'reinvest' ? '再投資' : sec === 'interest' ? '繳息紀錄' : '借款與再投資';
   if (sec === 'interest') $('#pledgeBack').innerHTML = '<i class="ti ti-chevron-left me-1"></i>借款';
   $('#pledgeTopWrap').classList.toggle('d-none', !!sec);
