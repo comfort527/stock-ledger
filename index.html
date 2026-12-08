@@ -84,12 +84,14 @@ body{font-feature-settings:"tnum"}
 .today-card .pill{border-radius:999px;padding:.1rem .55rem;background:var(--tblr-bg-surface-secondary);white-space:nowrap;font-variant-numeric:tabular-nums}
 /* 手機版：頁籤搬到螢幕最下面 */
 .bnav{display:none}
+.loan-seg{display:none}   /* 手機「借款」頁上方切換股票質押／信用貸款（底部導覽列合成一顆「借款」） */
 @media (max-width:440px){.navbar .navbar-nav.gap-2{gap:.1rem!important}#syncBadge{margin-right:0!important}}
 @media (max-width:767.98px),(max-width:991.98px) and (orientation:landscape) and (max-height:500px){
   .view-nav{display:none!important}
   .bnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:1030;background:var(--tblr-bg-surface);border-top:1px solid var(--tblr-border-color);padding-bottom:env(safe-area-inset-bottom,0px)}
   .bnav button{flex:1 1 0;min-width:0;border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;padding:.5rem 0 .45rem;font-size:.6875rem;color:var(--tblr-secondary)}
   .bnav button .ti{font-size:1.35rem;line-height:1}
+  .loan-seg{display:block}
   .bnav button.on{color:var(--tblr-primary);font-weight:600}
   body{padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
   #menuWrap{display:none}   /* 手機版「功能表」搬到底部導覽列的「功能」 */
@@ -877,6 +879,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
           </div>
         </div>
         <div class="row g-2 align-items-center d-none" data-view="pledge">
+          <div class="col-12 loan-seg"><div class="btn-group btn-group-sm w-100" role="group" aria-label="借款投資"><button type="button" class="btn active" data-loan-go="vPledge">股票質押</button><button type="button" class="btn" data-loan-go="vCredit">信用貸款</button></div></div>
           <div class="col min-w-0">
             <button type="button" class="btn btn-ghost-secondary btn-sm mb-1 d-none" id="pledgeBack"><i class="ti ti-chevron-left me-1"></i>所有券商</button>
             <div class="page-pretitle" id="pledgePre">借款投資</div>
@@ -918,6 +921,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
           </div>
         </div>
         <div class="row g-2 align-items-center d-none" data-view="credit">
+          <div class="col-12 loan-seg"><div class="btn-group btn-group-sm w-100" role="group" aria-label="借款投資"><button type="button" class="btn" data-loan-go="vPledge">股票質押</button><button type="button" class="btn active" data-loan-go="vCredit">信用貸款</button></div></div>
           <div class="col min-w-0">
             <button type="button" class="btn btn-ghost-secondary btn-sm mb-1 d-none" id="creditBack"><i class="ti ti-chevron-left me-1"></i>信用貸款總覽</button>
             <div class="page-pretitle">借款投資</div>
@@ -1399,11 +1403,10 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
 </aside>
 <nav class="bnav" id="bnav" aria-label="切換頁面">
   <button type="button" data-go="vOverview"><i class="ti ti-layout-dashboard"></i>投資</button>
-  <button type="button" data-go="vPledge"><i class="ti ti-building-bank"></i>質押</button>
+  <button type="button" data-go="vPledge" data-grp="pledge credit"><i class="ti ti-cash-banknote"></i>借款</button>
   <button type="button" data-go="vSignal"><i class="ti ti-activity"></i>訊號</button>
   <button type="button" id="bnavMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="bnavMore"><i class="ti ti-menu-2"></i>功能</button>
   <div class="bnav-more d-none" id="bnavMore" role="menu">
-    <a href="#credit" role="menuitem" data-go="vCredit"><i class="ti ti-credit-card"></i>信用貸款</a>
     <a href="#savings" role="menuitem" data-go="vSavings"><i class="ti ti-pig"></i><span id="bnavSavLbl">存款</span></a>
     <a href="#retire" role="menuitem" data-go="vRetire"><i class="ti ti-flag"></i>退休規劃</a>
     <a href="#buys" role="menuitem" data-menu="#buys"><i class="ti ti-list-details"></i>交易紀錄（全部）</a>
@@ -4790,8 +4793,8 @@ function showView(v) {
   view = ['pledge', 'credit', 'savings', 'signal', 'retire', 'buys', 'paste', 'settings'].includes(v) ? v : 'overview';   // 舊的 #chat（問 AI 已移除）會回到投資總覽
   document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('d-none', el.dataset.view !== view));
   document.querySelectorAll('[name=view]').forEach(r => { r.checked = r.value === view; });
-  document.querySelectorAll('#bnav [data-go]').forEach(b => { const on = $('#' + b.dataset.go).value === view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
-  $('#bnavMoreBtn').classList.toggle('on', ['buys', 'paste', 'settings', 'credit', 'savings', 'retire'].includes(view));   // 功能表裡的頁面（含信貸、存款）：亮「功能」
+  document.querySelectorAll('#bnav [data-go]').forEach(b => { const on = b.dataset.grp ? b.dataset.grp.split(' ').includes(view) : $('#' + b.dataset.go).value === view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
+  $('#bnavMoreBtn').classList.toggle('on', ['buys', 'paste', 'settings', 'savings', 'retire'].includes(view));   // 功能表裡的頁面（含存款；信貸已併進「借款」）：亮「功能」
   // 電腦版左側導覽列：目前頁面亮起；投資總覽底下的 ETF 存股／個股買賣依目前所在區塊亮起
   document.querySelectorAll('#sideNav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view && !(view === 'overview' && ovSec)));
   document.querySelectorAll('#sideNav [data-hash]').forEach(b => b.classList.toggle('on', view === 'overview' && ovSec === b.dataset.hash));
@@ -5451,6 +5454,7 @@ function countUp(el, ms = 650) {
   requestAnimationFrame(tick);
 }
 // 手機底部導覽列：等於點上方的頁籤
+document.querySelectorAll('.loan-seg').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('[data-loan-go]'); if (b) $('#' + b.dataset.loanGo).click(); }));
 $('#bnav').addEventListener('click', e => { const b = e.target.closest('[data-go]'); if (b) { e.preventDefault(); $('#' + b.dataset.go).click(); } });
 // 左側功能欄收合（預設收合，只留圖示）；記在這台瀏覽器
 const SIDE_KEY = 'stockLedger.sideMini';
