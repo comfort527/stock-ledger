@@ -448,6 +448,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .broker-card:hover{border-color:var(--tblr-primary)}
 .broker-card:focus-visible{outline:2px solid var(--tblr-primary);outline-offset:2px}
 .lh-amt{font-size:1.6rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.lh-amt .badge{font-size:.75rem}
 .loan-part{margin-top:.9rem;padding:.7rem .75rem;border-radius:10px;background:var(--tblr-bg-surface-secondary);transition:background .15s}
 .loan-part:hover{background:rgba(var(--tblr-primary-rgb),.08)}
 .loan-part .lp-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem;font-weight:600}
@@ -3699,7 +3700,7 @@ function reinvestCalc() {
       } else { oS += t.shares; oC += t.total; }
     }
     // 配息：除息日前（沒有除息日就用發放日）兩邊各有多少股
-    let div = 0, paidDiv = 0, div12 = 0;
+    let div = 0, paidDiv = 0, div12 = 0, ps12 = 0;   // ps12＝近 12 個月每股實收配息（估算「現在股數一年能領多少」用）
     for (const d of divs.filter(d => d.symbol === sy)) {
       const cut = d.exDate || d.payDate; let ps = 0, all = 0;
       for (const t of list) if (t.date < cut) {
@@ -3710,12 +3711,16 @@ function reinvestCalc() {
         const amount = d.amount * ps / all; div += amount;
         if (!isPending(d)) { paidDiv += amount; if (d.payDate > yearAgo) div12 += amount; }
       }
+      if (all > 0 && !isPending(d) && d.payDate > yearAgo) ps12 += d.amount / all;
     }
     const q = autoPrice(sy), shares = Math.round(pS), cost = Math.round(pC);
+    // 預估一年配息＝現在借款部位股數 × 近 12 個月每股配息；這檔第一次買進不滿一年就按持有天數換算成一年（至少當 90 天算，免得剛買就放大太多）
+    const held = list.length ? Math.round((new Date(today()) - new Date(list[0].date)) / 864e5) : 365;
+    const fwd12 = pS > 0 ? pS * ps12 * (held < 365 ? 365 / Math.max(90, held) : 1) : 0;
     const mv = q && shares > 0 ? Math.round(shares * q.price) : null;
     // 均價沿用平均成本法；含息只扣這批已入帳的配息，使用四捨五入前的精度計算
     const buyAvg = shares > 0 ? pC / pS : null, netAvg = shares > 0 ? (pC - paidDiv) / pS : null;
-    return {sy, q, shares, cost, buyAvg, netAvg, pS, pC, paidDiv, costLoan: Math.round(lC), costDiv: Math.round(dC), costCredit: Math.round(cC), buyCost, loanBuy, divBuy, creditBuy, div12, mv, unreal: mv != null ? mv - cost : null,
+    return {sy, q, shares, cost, buyAvg, netAvg, pS, pC, paidDiv, costLoan: Math.round(lC), costDiv: Math.round(dC), costCredit: Math.round(cC), buyCost, loanBuy, divBuy, creditBuy, div12, fwd12, mv, unreal: mv != null ? mv - cost : null,
       div: Math.round(div), realized: Math.round(realized), n: list.filter(isPledgeFund).length};
   });
   const sum = k => items.reduce((a, x) => a + (x[k] || 0), 0);
@@ -3743,7 +3748,7 @@ function reinvestCalc() {
   const gain = unreal == null ? null : unreal + div + realized;
   // 配息滾入的錢已經算在成本裡，配息收入照算一次，損益不會重複
   // interest＝質押利息（已付＋目前累積，月份圖照這個分攤）；creditInt＝分到的信貸利息；intAll＝兩者合計，淨賺扣的是 intAll
-  return {items, cost, costLoan: sum('costLoan'), costDiv: sum('costDiv'), costCredit: sum('costCredit'), divBuy: sum('divBuy'), buyCost: sum('buyCost'), div12: sum('div12'), mv, div, realized, unreal, gain, paidInt, accInt, interest: paidInt + accInt,
+  return {items, cost, costLoan: sum('costLoan'), costDiv: sum('costDiv'), costCredit: sum('costCredit'), divBuy: sum('divBuy'), buyCost: sum('buyCost'), div12: sum('div12'), fwd12: sum('fwd12'), mv, div, realized, unreal, gain, paidInt, accInt, interest: paidInt + accInt,
     creditInt, creditUse, intAll: paidInt + accInt + creditInt, net: gain == null ? null : gain - paidInt - accInt - creditInt, balance, missing, n: sum('n')};
 }
 // ===== 繳息紀錄 =====
@@ -3869,21 +3874,30 @@ function renderPledgeTop() {
         <div class="col-6"><div class="kv-label">扣利息後淨賺</div><div class="kv-value">${signedWan(r.net)}</div><div class="kv-sub">價差＋配息－利息</div></div>
       </div>` : `<div class="text-secondary">還沒有標記哪些買進是用借款的錢。到投資總覽編輯買進紀錄，把「資金來源」改成「質押借款」「質押配息再投入」或「信貸」，這裡就會統計成本、市值、配息和利息。</div>`}
     </div></div></div>
-    ${loanHealthHtml(bal + cBal, cPay + pInt, r)}`;
+    ${loanHealthHtml(bal + cBal, pInt, r)}`;
 }
-// 借款健康度（2026/12 使用者要求）：配息能付掉幾成每月借款支出、整體槓桿（借款總額 ÷ 全部股票市值）
-function loanHealthHtml(debt, outgo, r) {
-  const divM = r.div12 / 12, cover = outgo ? divM / outgo : 0;
+// 借款健康度（2026/12 使用者要求）：配息能付掉幾成「利息」與「每月現金支出」、整體槓桿（借款總額 ÷ 全部股票市值）
+// 配息用預估值（現在股數 × 近 12 個月每股配息）；信貸只算有標記拿去投資的比例（creditUse），沒標記就不算
+function loanHealthHtml(debt, pInt, r) {
+  const cl = CREDIT_LOANS.map(c => ({c, x: creditCalc(c)})), use = r.creditUse || 0;
+  const cPay = cl.reduce((a, {c, x}) => a + (x.next ? c.payment : 0), 0), cIntM = cl.reduce((a, {x}) => a + (x.next ? x.next.interest : 0), 0);
+  const divM = r.fwd12 / 12, intM = pInt + cIntM * use, cashM = pInt + cPay * use;
+  const pctOf = v => (v * 100).toFixed(0) + '%';
+  const iCov = intM ? divM / intM : 0, cCov = cashM ? divM / cashM : 0;
+  const iC = iCov >= 1.5 ? 'green' : iCov >= 1 ? 'yellow' : 'red', cC = cCov >= 1 ? 'green' : cCov >= 0.6 ? 'yellow' : 'orange';
+  const bar = (v, c) => `<div class="progress progress-sm my-2" role="img" aria-label="${pctOf(v)}"><div class="progress-bar bg-${c}" style="width:${Math.min(100, v * 100)}%"></div></div>`;
   const all = secSummary(symbols()), lev = all.mv && !all.missing ? debt / all.mv : null;
   const lv = lev == null ? null : lev < 0.3 ? {cls: 'green', text: '安全'} : lev < 0.5 ? {cls: 'yellow', text: '注意'} : {cls: 'red', text: '偏高'};
-  const cc = cover >= 1 ? 'green' : cover >= 0.6 ? 'yellow' : 'orange';
+  const cNote = use ? `信貸按拿去投資的 ${(use * 100).toFixed(0)}% 計` : '信貸沒有標記拿去投資，不算進來';
   return `<div class="col-12"><div class="card"><div class="card-body">
-      <h3 class="card-title mb-3"><i class="ti ti-scale me-1"></i>借款健康度</h3>
+      <h3 class="card-title mb-1"><i class="ti ti-scale me-1"></i>借款健康度</h3>
+      <div class="kv-sub mb-3">${r.n ? `借款買的股票預估每月配息約 <b>${fmt(Math.round(divM))}</b>（現在股數 × 近 12 個月每股配息）・${cNote}` : '還沒標記借款買的股票'}</div>
       <div class="row g-3">
-        <div class="col-12 col-md-6"><div class="kv-label">配息可付掉借款支出</div><div class="lh-amt text-${cc}">${r.n ? (cover * 100).toFixed(0) + '%' : '—'}</div>
-          <div class="progress progress-sm my-2" role="img" aria-label="配息覆蓋 ${(cover * 100).toFixed(0)}%"><div class="progress-bar bg-${cc}" style="width:${Math.min(100, cover * 100)}%"></div></div>
-          <div class="kv-sub">${r.n ? `借款買的股票近 12 個月配息，每月約 ${fmt(Math.round(divM))}；每月付出約 ${fmt(Math.round(outgo))}${cover >= 1 ? '，配息足夠支付' : `，每月還差約 ${fmt(Math.round(outgo - divM))}`}` : '還沒標記借款買的股票'}</div></div>
-        <div class="col-12 col-md-6"><div class="kv-label">整體槓桿</div><div class="lh-amt">${lev == null ? '—' : `<span class="text-${lv.cls}">${(lev * 100).toFixed(0)}%</span> <span class="badge bg-${lv.cls}-lt align-middle">${lv.text}</span>`}</div>
+        <div class="col-12 col-md-4"><div class="kv-label">配息 ÷ 利息（划不划算）</div><div class="lh-amt text-${iC}">${r.n ? pctOf(iCov) : '—'}</div>${r.n ? bar(iCov, iC) : ''}
+          <div class="kv-sub">每月利息約 ${fmt(Math.round(intM))}${use ? `（質押 ${fmt(pInt)}＋信貸 ${fmt(Math.round(cIntM * use))}）` : ''}${r.n ? (iCov >= 1 ? `，配息付完利息還多 ${fmt(Math.round(divM - intM))}` : `，配息不夠付利息，差 ${fmt(Math.round(intM - divM))}`) : ''}<br>低於 100% 就是在賠利息</div></div>
+        <div class="col-12 col-md-4"><div class="kv-label">配息 ÷ 每月現金支出</div><div class="lh-amt text-${cC}">${r.n ? pctOf(cCov) : '—'}</div>${r.n ? bar(cCov, cC) : ''}
+          <div class="kv-sub">每月付出約 ${fmt(Math.round(cashM))}${use ? `（質押利息＋信貸月付含還本）` : '（質押利息）'}${r.n ? (cCov >= 1 ? '，配息足夠支付' : `，每月要自己補約 ${fmt(Math.round(cashM - divM))}`) : ''}</div></div>
+        <div class="col-12 col-md-4"><div class="kv-label">整體槓桿</div><div class="lh-amt">${lev == null ? '—' : `<span class="text-${lv.cls}">${pctOf(lev)}</span> <span class="badge bg-${lv.cls}-lt align-middle">${lv.text}</span>`}</div>
           <div class="kv-sub mt-2">借款總額 ${wan(debt)} ÷ 全部股票市值 ${all.mv ? wan(all.mv) : '—'}${lev == null && all.missing ? '（還有股價沒抓到）' : ''}<br>30% 以下安全、30～50% 注意、50% 以上偏高</div></div>
       </div>
     </div></div></div>`;
