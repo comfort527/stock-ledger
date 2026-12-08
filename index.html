@@ -447,6 +447,11 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .broker-card{cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .broker-card:hover{border-color:var(--tblr-primary)}
 .broker-card:focus-visible{outline:2px solid var(--tblr-primary);outline-offset:2px}
+.loan-part{margin-top:.9rem;padding:.7rem .75rem;border-radius:10px;background:var(--tblr-bg-surface-secondary);transition:background .15s}
+.loan-part:hover{background:rgba(var(--tblr-primary-rgb),.08)}
+.loan-part .lp-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem;font-weight:600}
+.loan-part .lp-head span{flex:1;min-width:0}
+.loan-part .lp-head b{font-variant-numeric:tabular-nums;white-space:nowrap}
 .broker-card .bk-amt{font-size:1.6rem;font-weight:700;white-space:nowrap;line-height:1.1;font-variant-numeric:tabular-nums}
 .broker-card .bk-ratio{font-size:2rem;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.1}
 /* 首頁的投資卡片：全部排成格狀，自動換行，不用左右拖動 */
@@ -3667,7 +3672,7 @@ $('#pledgeBack').addEventListener('click', () => {
   if (pledgeBroker != null) pledgeBroker = null; else pledgeSection = pledgeSection === 'interest' ? 'loan' : null;
   $('#loanFormCard').classList.add('d-none'); $('#repayFormCard').classList.add('d-none'); renderPledge(); window.scrollTo({top: 0});
 });
-$('#pledgeTop').addEventListener('click', e => { const c = e.target.closest('[data-psec]'); if (c) { pledgeSection = c.dataset.psec; pledgeBroker = null; renderPledge(); window.scrollTo({top: 0}); } });
+$('#pledgeTop').addEventListener('click', e => { if (e.target.closest('[data-credit-go]')) { creditDetail = false; $('#vCredit').click(); window.scrollTo({top: 0}); return; } const c = e.target.closest('[data-psec]'); if (c) { pledgeSection = c.dataset.psec; pledgeBroker = null; renderPledge(); window.scrollTo({top: 0}); } });
 $('#pledgeTop').addEventListener('keydown', e => { const c = e.target.closest('[data-psec]'); if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); c.click(); } });
 
 // ===== 再投資：買進紀錄標成「質押借款」的部分 =====
@@ -3819,20 +3824,33 @@ function renderPledgeTop() {
   const head = (icon, title, badge) => `<div class="d-flex align-items-center justify-content-between mb-3">
       <h3 class="card-title mb-0"><i class="ti ti-${icon} me-1"></i>${title}</h3><div class="d-flex align-items-center gap-2">${badge}<i class="ti ti-chevron-right text-secondary"></i></div></div>`;
   const worst = brokers.map(x => ratioLevel(x.b.ratio)).sort((a, b) => ['red', 'orange', 'yellow', 'green'].indexOf(a.cls) - ['red', 'orange', 'yellow', 'green'].indexOf(b.cls))[0];
+  // 借款卡片＝股票質押＋信用貸款的總和（2026/12 使用者要求）；點「股票質押」那段進券商，點「信用貸款」那段到信貸頁
+  const cl = CREDIT_LOANS.map(c => ({c, x: creditCalc(c)})), cBal = cl.reduce((a, {x}) => a + x.bal, 0);
+  const cPay = cl.reduce((a, {c, x}) => a + (x.next ? c.payment : 0), 0), cNext = cl.filter(({x}) => x.next).sort((a, b) => a.x.next.due.localeCompare(b.x.next.due))[0];
+  const pInt = Math.round(interestCalc().yearly / 12);
   $('#pledgeTop').innerHTML = `
     <div class="col-12 col-md-6"><div class="card broker-card h-100" role="button" tabindex="0" data-psec="loan"><div class="card-body">
       ${head('building-bank', '借款', worst ? `<span class="badge bg-${worst.cls}-lt">${worst.text}</span>` : '')}
       <div class="row g-3">
-        <div class="col-6"><div class="kv-label">借款餘額</div><div class="bk-amt">${wan(bal)}</div><div class="kv-sub">${brokers.reduce((a, x) => a + x.b.act.length, 0)} 筆・${brokers.length} 家券商</div></div>
-        <div class="col-6"><div class="kv-label">應償還（含利息）</div><div class="kv-value fs-3">${wan(owe)}</div><div class="kv-sub">目前利息 ${fmt(r.accInt)}</div></div>
-        ${brokers.map(({n, b}) => { const lv = ratioLevel(b.ratio); return `<div class="col-6"><div class="kv-label">${esc(n)}</div><div class="kv-value text-${lv.cls}">${pct2(b.ratio)}%</div><div class="kv-sub">借 ${wan(b.tot.amt)}・維持率</div></div>`; }).join('')}
+        <div class="col-6"><div class="kv-label">借款總額</div><div class="bk-amt">${wan(bal + cBal)}</div><div class="kv-sub">質押＋信貸</div></div>
+        <div class="col-6"><div class="kv-label">每月付出（估）</div><div class="kv-value fs-3">${wan(cPay + pInt)}</div><div class="kv-sub">信貸月付 ${fmt(cPay)}＋質押利息約 ${fmt(pInt)}</div></div>
       </div>
-      <div class="text-secondary small mt-3">點進去看各券商、每筆借款、還款和繳息紀錄</div>
+      <div class="loan-part" data-psec="loan">
+        <div class="lp-head"><span><i class="ti ti-building-bank me-1"></i>股票質押</span><b>${wan(bal)}</b><i class="ti ti-chevron-right text-secondary"></i></div>
+        <div class="row g-2">
+          ${brokers.map(({n, b}) => { const lv = ratioLevel(b.ratio); return `<div class="col-6"><div class="kv-label">${esc(n)}</div><div class="kv-value text-${lv.cls}">${pct2(b.ratio)}%</div><div class="kv-sub">借 ${wan(b.tot.amt)}・維持率</div></div>`; }).join('')}
+        </div>
+        <div class="kv-sub mt-1">${brokers.reduce((a, x) => a + x.b.act.length, 0)} 筆・${brokers.length} 家券商・應償還（含利息）${wan(owe)}</div>
+      </div>
+      <div class="loan-part" data-credit-go>
+        <div class="lp-head"><span><i class="ti ti-credit-card me-1"></i>信用貸款</span><b>${wan(cBal)}</b><i class="ti ti-chevron-right text-secondary"></i></div>
+        <div class="kv-sub">${cl.length} 筆・每月 ${fmt(cPay)}${cNext ? `・下次扣款 ${cNext.x.next.due.slice(5).replace('-', '/')} ${esc(cNext.c.bank)} ${fmt(cNext.x.next.pay)}` : ''}</div>
+      </div>
     </div></div></div>
     <div class="col-12 col-md-6"><div class="card broker-card h-100" role="button" tabindex="0" data-psec="reinvest"><div class="card-body">
       ${head('chart-arrows-vertical', '再投資', r.n ? `<span class="badge bg-cyan-lt">${r.items.length} 檔・${r.n} 筆</span>` : '<span class="badge bg-secondary-lt">尚未標記</span>')}
       ${r.n ? `<div class="row g-3">
-        <div class="col-6"><div class="kv-label">投入成本（借款）</div><div class="bk-amt">${wan(r.costLoan)}</div><div class="kv-sub">借款餘額的 ${bal ? (r.costLoan / bal * 100).toFixed(0) : 0}%</div></div>
+        <div class="col-6"><div class="kv-label">投入成本（借款）</div><div class="bk-amt">${wan(r.costLoan)}</div><div class="kv-sub">質押餘額的 ${bal ? (r.costLoan / bal * 100).toFixed(0) : 0}%</div></div>
         <div class="col-6"><div class="kv-label">目前市值</div><div class="kv-value fs-3">${r.missing.length ? '—' : wan(r.mv)}</div><div class="kv-sub">未實現 ${signedWan(r.unreal)}</div></div>
         <div class="col-6"><div class="kv-label">領到配息</div><div class="kv-value">${wan(r.div)}</div><div class="kv-sub">${r.costDiv ? `配息滾入 ${wan(r.costDiv)}・` : ''}付出利息 ${wan(r.interest)}</div></div>
         <div class="col-6"><div class="kv-label">扣利息後淨賺</div><div class="kv-value">${signedWan(r.net)}</div><div class="kv-sub">價差＋配息－利息</div></div>
