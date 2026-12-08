@@ -3882,17 +3882,20 @@ function renderPledgeTop() {
 // 只算已經過完的月份（這個月還沒過完，配息可能還沒入帳）
 let lhRows = [];
 function healthMonthly(r) {
-  const cur = today().slice(0, 7), cInt = {}, cPay = {};
+  const cur = today().slice(0, 7), cInt = {}, cPay = {}, allDiv = {};
+  // 現金支出那條用「全部配息」（ETF＋個股、自有＋借款買的都算）：配息都進同一個帳戶，都能拿來付利息和信貸（2026/12 使用者同意）
+  for (const d of divs) if (!isPending(d) && d.payDate <= today()) { const m = d.payDate.slice(0, 7); allDiv[m] = (allDiv[m] || 0) + d.amount; }
   for (const c of CREDIT_LOANS) for (const x of creditCalc(c).rows) { if (x.due > today()) break; const m = x.due.slice(0, 7); cInt[m] = (cInt[m] || 0) + x.interest; cPay[m] = (cPay[m] || 0) + x.pay; }
   return reinvestMonthly(r).filter(x => x.m < cur).map(x => {
     const it = x.int + (cInt[x.m] || 0), cash = x.int + (cPay[x.m] || 0);
-    return {m: x.m, div: x.div, pInt: x.int, cInt: cInt[x.m] || 0, cPay: cPay[x.m] || 0, it, cash, iPct: it ? x.div / it : null, cPct: cash ? x.div / cash : null};
+    const ad = Math.round(allDiv[x.m] || 0);
+    return {m: x.m, div: x.div, allDiv: ad, pInt: x.int, cInt: cInt[x.m] || 0, cPay: cPay[x.m] || 0, it, cash, iPct: it ? x.div / it : null, cPct: cash ? ad / cash : null};
   });
 }
 function loanHealthHtml(debt, pInt, r) {
   const rows = lhRows = r.n ? healthMonthly(r) : [], last = rows[rows.length - 1], y12 = rows.slice(-12);
   const sumOf = (l, k) => l.reduce((a, x) => a + x[k], 0);
-  const avgI = sumOf(y12, 'it') ? sumOf(y12, 'div') / sumOf(y12, 'it') : null, avgC = sumOf(y12, 'cash') ? sumOf(y12, 'div') / sumOf(y12, 'cash') : null;
+  const avgI = sumOf(y12, 'it') ? sumOf(y12, 'div') / sumOf(y12, 'it') : null, avgC = sumOf(y12, 'cash') ? sumOf(y12, 'allDiv') / sumOf(y12, 'cash') : null;
   const pctOf = v => v == null ? '—' : (v * 100).toFixed(0) + '%';
   const iC = v => v == null ? 'secondary' : v >= 1.5 ? 'green' : v >= 1 ? 'yellow' : 'red', cC = v => v == null ? 'secondary' : v >= 1 ? 'green' : v >= 0.6 ? 'yellow' : 'orange';
   const ym = m => `${+m.slice(0, 4)}/${+m.slice(5)}`;
@@ -3900,16 +3903,23 @@ function loanHealthHtml(debt, pInt, r) {
   const lv = lev == null ? null : lev < 0.3 ? {cls: 'green', text: '安全'} : lev < 0.5 ? {cls: 'yellow', text: '注意'} : {cls: 'red', text: '偏高'};
   return `<div class="col-12"><div class="card"><div class="card-body">
       <h3 class="card-title mb-1"><i class="ti ti-scale me-1"></i>借款健康度</h3>
-      <div class="kv-sub mb-3">${last ? `${ym(last.m)} 借款買的股票實際入帳配息 <b>${fmt(last.div)}</b>・利息與支出含質押＋全部信貸・每個月實際數字算` : '還沒標記借款買的股票'}</div>
+      <div class="kv-sub mb-3">${last ? `${ym(last.m)} 實際入帳配息：借款買的部分 <b>${fmt(last.div)}</b>・全部 <b>${fmt(last.allDiv)}</b>・利息與支出含質押＋全部信貸` : '還沒標記借款買的股票'}</div>
       <div class="row g-3">
         <div class="col-12 col-md-4"><div class="kv-label">配息 ÷ 利息（划不划算）${last ? `・${ym(last.m)}` : ''}</div><div class="lh-amt text-${iC(last && last.iPct)}">${pctOf(last && last.iPct)}</div>
-          <div class="kv-sub">${last ? `利息 ${fmt(last.it)}（質押 ${fmt(last.pInt)}＋信貸 ${fmt(last.cInt)}）<br>近 12 個月合計 <b class="text-${iC(avgI)}">${pctOf(avgI)}</b>・` : ''}低於 100% 就是在賠利息</div></div>
+          <div class="kv-sub">${last ? `只用借款買的部分的配息 ${fmt(last.div)}<br>利息 ${fmt(last.it)}（質押 ${fmt(last.pInt)}＋信貸 ${fmt(last.cInt)}）<br>近 12 個月合計 <b class="text-${iC(avgI)}">${pctOf(avgI)}</b>・` : ''}低於 100% 就是在賠利息</div></div>
         <div class="col-12 col-md-4"><div class="kv-label">配息 ÷ 每月現金支出${last ? `・${ym(last.m)}` : ''}</div><div class="lh-amt text-${cC(last && last.cPct)}">${pctOf(last && last.cPct)}</div>
-          <div class="kv-sub">${last ? `付出 ${fmt(last.cash)}（質押利息 ${fmt(last.pInt)}＋信貸月付 ${fmt(last.cPay)}，含還本）<br>近 12 個月合計 <b class="text-${cC(avgC)}">${pctOf(avgC)}</b>${last.cPct < 1 ? `・這個月自己補 ${fmt(last.cash - last.div)}` : ''}` : ''}</div></div>
+          <div class="kv-sub">${last ? `用全部配息 ${fmt(last.allDiv)}<br>付出 ${fmt(last.cash)}（質押利息 ${fmt(last.pInt)}＋信貸月付 ${fmt(last.cPay)}，含還本）<br>近 12 個月合計 <b class="text-${cC(avgC)}">${pctOf(avgC)}</b>${last.cPct < 1 ? `・這個月自己補 ${fmt(last.cash - last.allDiv)}` : ''}` : ''}</div></div>
         <div class="col-12 col-md-4"><div class="kv-label">整體槓桿</div><div class="lh-amt">${lev == null ? '—' : `<span class="text-${lv.cls}">${pctOf(lev)}</span> <span class="badge bg-${lv.cls}-lt align-middle">${lv.text}</span>`}</div>
           <div class="kv-sub mt-2">借款總額 ${wan(debt)} ÷ 全部股票市值 ${all.mv ? wan(all.mv) : '—'}${lev == null && all.missing ? '（還有股價沒抓到）' : ''}<br>30% 以下安全、30～50% 注意、50% 以上偏高</div></div>
       </div>
       ${rows.length > 1 ? '<div id="lhChart" class="chart mt-3" style="height:240px"></div>' : ''}
+      <details class="small mt-3"><summary>說明：兩個比例的配息為什麼不一樣</summary><div class="text-secondary mt-2"><ul class="mb-0 ps-3">
+        <li><b>配息 ÷ 利息</b>：只算<b>用借款買的那部分股票</b>領到的配息（質押借款、質押配息再投入、信貸買進）。同一檔有自己出錢買的，照除息前兩邊的股數比例拆開。回答「借來的錢買的股票，配息有沒有超過利息」；把自己出錢買的配息算進來會高估借錢投資的效果。</li>
+        <li><b>配息 ÷ 每月現金支出</b>：算<b>全部配息</b>（ETF＋個股，自己出錢買的也算）。配息都進同一個帳戶，實際上都能拿來付利息和信貸月付，回答「每個月現金夠不夠付」。這個數字會跟「ETF 配息日曆」的本月配息比較接近（日曆只算 ETF）。</li>
+        <li><b>利息</b>：質押利息照每天借款餘額分到各月，再對齊券商的已付＋目前累積；信貸照攤還表當月扣的利息，全部信貸都算。</li>
+        <li><b>現金支出</b>：質押利息＋信貸當月月付（含還本金，還本金是債務變少，但錢確實從帳戶流出）。</li>
+        <li>只算已經過完的月份；大字是最近一個完整月份，「近 12 個月合計」＝配息合計 ÷ 支出合計。</li>
+      </ul></div></details>
     </div></div></div>`;
 }
 function drawLoanHealth() {
@@ -3921,7 +3931,7 @@ function drawLoanHealth() {
     legend: {top: 0, left: 0, itemWidth: 14, itemHeight: 8, textStyle: {color: c.muted, fontSize: 12}},
     tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'line', lineStyle: {color: c.muted, type: 'dashed'}},
       formatter: ps => { const x = rows[ps[0].dataIndex];
-        return `<div style="color:${c.muted};margin-bottom:4px">${x.m.replace('-', '/')}・配息 ${fmt(x.div)}</div>` + tipRow(c.s1, '配息÷利息', `${pc(x.iPct) ?? '—'}%（利息 ${fmt(x.it)}）`) + tipRow(c.s2, '配息÷現金支出', `${pc(x.cPct) ?? '—'}%（付出 ${fmt(x.cash)}）`); }},
+        return `<div style="color:${c.muted};margin-bottom:4px">${x.m.replace('-', '/')}</div>` + tipRow(c.s1, '配息÷利息', `${pc(x.iPct) ?? '—'}%（借款部分配息 ${fmt(x.div)}÷利息 ${fmt(x.it)}）`) + tipRow(c.s2, '配息÷現金支出', `${pc(x.cPct) ?? '—'}%（全部配息 ${fmt(x.allDiv)}÷付出 ${fmt(x.cash)}）`); }},
     xAxis: {type: 'category', data: rows.map(x => x.m), boundaryGap: false, axisLine: {lineStyle: {color: c.border}}, axisTick: {show: false}, axisLabel: {color: c.muted, hideOverlap: true, formatter: k => `${k.slice(2, 4)}/${+k.slice(5)}`}},
     yAxis: {type: 'value', min: 0, axisLabel: {color: c.muted, formatter: v => v + '%'}, splitLine: {lineStyle: {color: c.border}}},
     series: [
