@@ -248,7 +248,6 @@ button.sym-chip .rows{border-top:0;background:var(--tblr-bg-surface-secondary);b
   .side-mini .side-nav .side-top{justify-content:center}
   .side-mini .side-nav button.it,.side-mini .side-nav button.it.sub{justify-content:center;padding:10px 0;gap:0}
   .side-mini .side-nav button.it.sub .ti{font-size:1.05rem}
-  .side-mini .side-nav button.it.grp{display:none}   /* 收合時只留兩個子項目圖示，群組標題點了也是到股票質押，不重複放 */
   .side-mini .side-nav .sep{padding:8px 0 4px;margin:6px 8px 0;border-top:1px solid var(--tblr-border-color)}
   .side-mini .side-nav .act .btn{padding-left:0;padding-right:0}
   .side-mini .side-nav .act .btn .ti{margin:0!important}
@@ -1393,9 +1392,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
   <button type="button" title="投資總覽" class="it" data-go="vOverview" data-v="overview"><i class="ti ti-layout-dashboard"></i><span class="lbl">投資總覽</span></button>
   <button type="button" title="ETF 存股" class="it sub" data-hash="etf"><i class="ti ti-chart-pie"></i><span class="lbl">ETF 存股</span></button>
   <button type="button" title="個股買賣" class="it sub" data-hash="stock"><i class="ti ti-chart-candle"></i><span class="lbl">個股買賣</span></button>
-  <button type="button" title="借款投資" class="it grp" data-go="vPledge"><i class="ti ti-cash-banknote"></i><span class="lbl">借款投資</span></button>
-  <button type="button" title="股票質押" class="it sub" data-go="vPledge" data-v="pledge"><i class="ti ti-building-bank"></i><span class="lbl">股票質押</span></button>
-  <button type="button" title="信用貸款" class="it sub" data-go="vCredit" data-v="credit"><i class="ti ti-credit-card"></i><span class="lbl">信用貸款</span></button>
+  <button type="button" title="借款投資" class="it" data-go="vPledge" data-v="pledge" data-v2="credit"><i class="ti ti-cash-banknote"></i><span class="lbl">借款投資</span></button>
   <button type="button" title="存款" class="it" data-go="vSavings" data-v="savings"><i class="ti ti-pig"></i><span class="lbl" id="sideSavTab">存款</span></button>
   <button type="button" title="訊號監控" class="it" data-go="vSignal" data-v="signal"><i class="ti ti-activity"></i><span class="lbl">訊號監控</span></button>
   <button type="button" title="退休規劃" class="it" data-go="vRetire" data-v="retire"><i class="ti ti-flag"></i><span class="lbl">退休規劃</span></button>
@@ -4899,7 +4896,7 @@ function showView(v) {
   document.querySelectorAll('#bnav [data-go]').forEach(b => { const on = b.dataset.grp ? b.dataset.grp.split(' ').includes(view) : $('#' + b.dataset.go).value === view; b.classList.toggle('on', on); b.setAttribute('aria-current', on ? 'page' : 'false'); });
   $('#bnavMoreBtn').classList.toggle('on', ['buys', 'paste', 'settings', 'savings', 'retire'].includes(view));   // 功能表裡的頁面（含存款；信貸已併進「借款」）：亮「功能」
   // 電腦版左側導覽列：目前頁面亮起；投資總覽底下的 ETF 存股／個股買賣依目前所在區塊亮起
-  document.querySelectorAll('#sideNav [data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === view && !(view === 'overview' && ovSec)));
+  document.querySelectorAll('#sideNav [data-v]').forEach(b => b.classList.toggle('on', (b.dataset.v === view || b.dataset.v2 === view) && !(view === 'overview' && ovSec)));
   document.querySelectorAll('#sideNav [data-hash]').forEach(b => b.classList.toggle('on', view === 'overview' && ovSec === b.dataset.hash));
   $('#homeWrap').classList.toggle('dash', view === 'overview' && !ovSec && !etfOpen);
   document.querySelectorAll('#bnavMore a').forEach(a => a.classList.toggle('on', a.dataset.menu === '#' + view || a.getAttribute('href') === '#' + view));
