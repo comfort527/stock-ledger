@@ -3915,16 +3915,16 @@ function loanHealthHtml(debt, pInt, r) {
         <li><b>配息 ÷ 每月現金支出</b>：算<b>全部配息</b>（ETF＋個股，自己出錢買的也算）。配息都進同一個帳戶，實際上都能拿來付利息和信貸月付，回答「每個月現金夠不夠付」。這個數字會跟「ETF 配息日曆」的本月配息比較接近（日曆只算 ETF）。</li>
         <li><b>利息</b>：質押利息照每天借款餘額分到各月，再對齊券商的已付＋目前累積；信貸照攤還表當月扣的利息，全部信貸都算。</li>
         <li><b>現金支出</b>：質押利息＋信貸當月月付（含還本金，還本金是債務變少，但錢確實從帳戶流出）。</li>
-        <li>只算已經過完的月份；大字是最近一個完整月份，「近 12 個月合計」＝配息合計 ÷ 支出合計。</li>
+        <li>只算已經過完的月份；大字是最近一個完整月份，「近 12 個月合計」＝配息合計 ÷ 支出合計；折線圖只畫近 24 個月。</li>
       </ul></div></details>
     </div></div></div>`;
 }
 function drawLoanHealth() {
-  const rows = lhRows; if (rows.length < 2 || !$('#lhChart')) return;
+  const rows = lhRows.slice(-24); if (rows.length < 2 || !$('#lhChart')) return;   // 只畫近 24 個月（2026/12 使用者要求：剛開始借款那幾個月比例太高，會把後面的線壓扁）
   const ch = getChart('lhChart'); if (!ch) return;
   const c = chartTheme(), pc = v => v == null ? null : Math.round(v * 1000) / 10;
   ch.setOption({
-    animationDuration: 300, grid: {left: 4, right: 12, top: 28, bottom: 4, containLabel: true},
+    animationDuration: 300, grid: {left: 4, right: 22, top: 28, bottom: 4, containLabel: true},
     legend: {top: 0, left: 0, itemWidth: 14, itemHeight: 8, textStyle: {color: c.muted, fontSize: 12}},
     tooltip: {...baseTooltip(c), trigger: 'axis', axisPointer: {type: 'line', lineStyle: {color: c.muted, type: 'dashed'}},
       formatter: ps => { const x = rows[ps[0].dataIndex];
