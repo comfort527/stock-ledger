@@ -448,6 +448,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .broker-card:focus-visible{outline:2px solid var(--tblr-primary);outline-offset:2px}
 .lh-amt{font-size:1.6rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
 .lh-amt .badge{font-size:.75rem}
+.rt-rep ol,.rt-rep ul{padding-left:1.3rem}.rt-rep li{margin-bottom:.45rem;line-height:1.7}.rt-rep li:last-child{margin-bottom:0}
 .loan-part{margin-top:.9rem;padding:.7rem .75rem;border-radius:10px;background:var(--tblr-bg-surface-secondary);transition:background .15s}
 .loan-part:hover{background:rgba(var(--tblr-primary-rgb),.08)}
 .loan-part .lp-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem;font-weight:600}
@@ -4681,7 +4682,7 @@ const RT_PAY = {label: '114 年', seg: [[160, 83.6], [220, 54.1], [790, 76.6], [
 const RT_RANKS = {major: ['少校', 430, 15], ltcol: ['中校', 490, 15], col: ['上校', 550, 20]};
 const RT_CN = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二'];
 const RT_DAY = 864e5;
-let rtCalc = false, rtPos = null;
+let rtCalc = false, rtRep = false, rtPos = null;   // rtRep：文字報告頁 #retire-report
 const rtD = s => { const [y, m, d] = String(s).split('-').map(Number); return Date.UTC(y, m - 1, d || 1); };
 const rtYmd = t => { const x = new Date(t); return [x.getUTCFullYear(), x.getUTCMonth() + 1, x.getUTCDate()]; };
 const rtDs = t => rtYmd(t).join('/');
@@ -4760,9 +4761,11 @@ function rtReadForm(box) {
 }
 function renderRetire() {
   const box = $('#retireView'), c = rtCfg();
-  $('#rtBack').classList.toggle('d-none', !(rtCalc && c));
-  $('#rtTitle').textContent = rtCalc && c ? '算式與基本資料' : '退休規劃';
+  const sub = (rtCalc || rtRep) && c;
+  $('#rtBack').classList.toggle('d-none', !sub);
+  $('#rtTitle').textContent = sub ? (rtRep ? '退伍試算暨生涯規劃' : '算式與基本資料') : '退休規劃';
   $('#rtPre').classList.toggle('d-none', !!(rtCalc && c));
+  $('#rtPre').textContent = rtRep && c ? '退休規劃・文字報告' : '退伍試算';
   if (!c) {
     box.innerHTML = `<div class="card"><div class="card-body">
       <h3 class="card-title mb-1">先填基本資料</h3><div class="text-secondary small mb-3">只存在這個帳本（跟著加密同步與備份），不會寫進網站程式。</div>
@@ -4775,6 +4778,7 @@ function renderRetire() {
   }
   const MS = rtSpanM(c); if (rtPos === null || rtPos > MS) rtPos = MS;
   if (rtCalc) { renderRetireCalc(c); return; }
+  if (rtRep) { renderRetireReport(c); return; }
   box.innerHTML = `<section class="rt-hero">
       <div class="rt-top"><div class="rt-seg"><button type="button" data-rt-j="now">現在退</button><button type="button" data-rt-j="full">${rtFullName(c)}</button></div><span class="rt-date" id="rtDate"></span></div>
       <div class="rt-lab">每月退休俸</div>
@@ -4785,6 +4789,7 @@ function renderRetire() {
     </section>
     <div class="rt-blocks" id="rtBlocks"></div>
     <button type="button" class="rt-cta" id="rtGo"><span>這天的算式與基本資料</span><i class="ti ti-chevron-right"></i></button>
+    <button type="button" class="rt-cta mt-2" id="rtRepGo"><span>退伍試算暨生涯規劃（文字報告）</span><i class="ti ti-chevron-right"></i></button>
     <div class="rt-foot">本俸依 ${RT_PAY.label}現行俸額表計算，有新俸額表時再更新。試算僅供參考，實際以核定為準。</div>`;
   rtUpdate();
 }
@@ -4811,6 +4816,78 @@ function rtUpdate() {
     `<div class="rt-blk"><div class="rt-bh"><i class="ti ti-trending-up rt-ic2"></i>月退追平一次領</div><div class="rt-bv">${x.be || '—'}<small>個月</small></div><div class="rt-bs">${x.be ? `約 ${rtYm(x.be)}<br>` : ''}一次退伍金 ${fmt(x.lump)}</div></div>` +
     `<div class="rt-blk"><div class="rt-bh"><i class="ti ti-star rt-ic3"></i>年資／俸率</div><div class="rt-bv">${(x.totM / 12).toFixed(1)}<small>年</small> ${(x.rate * 100).toFixed(0)}<small>%</small></div><div class="rt-bs">含補繳 ${x.extra} 年・${x.rkName}${RT_CN[x.lv]}級<br>本俸 ${fmt(x.finalPay)}</div></div>`;
   document.querySelectorAll('[data-rt-j]').forEach(b => b.classList.toggle('on', (b.dataset.rtJ === 'now' && k === 0) || (b.dataset.rtJ === 'full' && full)));
+}
+// 退伍試算暨生涯規劃（文字報告，2026/12 使用者提供草稿、整理後放進來）：金額全部用 rtCalcAt() 依帳本裡的基本資料即時算，
+// 程式裡只有法規與一般說明，不寫個人資料（日期、階級、金額）。法規數字有年度性的（免稅額、健保費、停俸門檻），寫明是哪一年的公告
+const RT_TAX = {year: 115, amt: 894000, prev: '113、114 年度為 859,000 元'};   // 分期領取退職所得定額免稅（財政部 114/11/27 公告 115 年度）
+function renderRetireReport(c) {
+  const t = rtD(c.end), x = rtCalcAt(c, t), sv = x.svc, yr = x.monthly * 12, half = Math.round(x.monthly / 2);
+  const s0 = Math.max(rtD(c.start), rtD('1997-01-01'));
+  const li = a => `<li>${a}</li>`, sec = (h, body) => `<div class="card mt-3"><div class="card-body rt-rep"><h3 class="card-title">${h}</h3>${body}</div></div>`;
+  const taxLine = yr <= RT_TAX.amt ? `一年約 <b>${fmt(yr)}</b> 元，低於 ${RT_TAX.year} 年度免稅額 ${fmt(RT_TAX.amt)} 元，<b>全部免稅</b>（以現行額度看）`
+    : `一年約 ${fmt(yr)} 元，超過 ${RT_TAX.year} 年度免稅額 ${fmt(RT_TAX.amt)} 元的 <b>${fmt(yr - RT_TAX.amt)}</b> 元要併入綜合所得`;
+  $('#retireView').innerHTML = `<section class="rt-hero rt-sum">
+      <div class="rt-top"><b>${rtFullName(c)}・${x.rkName}${RT_CN[x.lv]}級</b><span class="rt-date">${rtDs(t)} 退伍</span></div>
+      <div class="rt-lab">每月退休俸</div><div class="rt-big">${fmt(x.monthly)}<small>元</small></div>
+      <div class="rt-sub"><span>退伍時一次拿到 ${fmt(x.cash)}</span><span>本俸依 ${RT_PAY.label}俸額表</span></div>
+    </section>` +
+    sec('壹、結論', `<ol class="mb-0">
+      ${li(`<b>月退休俸約 ${fmt(x.monthly)} 元</b>：最後 1/5 年資（${x.fifth} 個月）平均本俸 ${fmt(Math.round(x.avg))} × 2 × 俸率 ${(x.rate * 100).toFixed(0)}%。`)}
+      ${li(`<b>軍人保險退伍給付約 ${fmt(x.insAmt)} 元</b>：${+x.ins.toFixed(3)} 個基數 × 退伍時本俸 ${fmt(x.finalPay)}。臺銀人壽官網試算可能有幾千元的差異（畸零月數算法不同），以核定為準。`)}
+      ${li(`<b>加發一次退伍金約 ${fmt(x.addAmt)} 元</b>：${x.yrs} 年 ${x.days} 天 × 0.5 ＝ ${x.addB.toFixed(3)} 個基數 × 本俸 2 倍（畸零天數按天精算）。`)}
+      ${li(`以上 2、3 合計，退伍時<b>一次拿到約 ${fmt(x.cash)} 元</b>，另外每月領月退。`)}
+      ${li(`若改領一次退伍金約 ${fmt(x.lump)} 元；月退領 <b>${x.be} 個月（約 ${rtYm(x.be)}）</b>就超過一次領，所以選月退。`)}
+      ${li(`<b>健保</b>：退伍後沒有工作，以榮民身分（第六類）投保，保費由退輔會全額補助；有工作就依工作單位投保。`)}
+      ${li(`<b>所得稅</b>：${taxLine}。`)}
+      ${li(`<b>遺屬</b>：遺屬不是軍公教人員，可領月退的一半（約 ${fmt(half)} 元／月）；是軍公教人員就只能領遺屬一次金，依已領月數分三種，最少約 ${fmt(x.finalPay * 12)} 元（詳見伍）。`)}
+      ${li(`<b>遺產規劃</b>：月退人走就停，不像一次領的錢能留給家人。退伍後可以考慮用保險或財產信託補足（詳見陸）。`)}
+      ${li(`<b>再任限制</b>：再任政府預算支薪的職務，薪酬超過門檻就停領月退（詳見捌）。`)}
+    </ol>`) +
+    sec('貳、月退休俸怎麼算', `<ul class="mb-0">
+      ${li(`本俸：${RT_PAY.label}俸額表，退伍時 ${x.rkName}${RT_CN[x.lv]}級本俸 ${fmt(x.finalPay)} 元（每年晉級一級，最高 12 級）。有新的俸額表就照新的算。`)}
+      ${li(`年資：實際服役 ${sv.y} 年 ${sv.m} 月 ${sv.d} 天${x.extra ? `＋補繳 ${x.extra} 年` : ''}＝ ${(x.totM / 12).toFixed(2)} 年（陸海空軍軍官士官服役條例第 26 條）。`)}
+      ${li(`俸率：服役滿 20 年 55%，之後每年加 2%（軍官最高 90%）→ <b>${(x.rate * 100).toFixed(1)}%</b>。`)}
+      ${li(`平均本俸：取最後 1/5 年資（${sv.months} 個月 ÷ 5 ＝ ${x.fifth} 個月）的本俸平均 ＝ ${fmt(Math.round(x.avg))} 元。這段期間有晉級，所以會比退伍時本俸略低。`)}
+      ${li(`<b>月退休俸 ＝ ${fmt(Math.round(x.avg))} × 2 × ${(x.rate * 100).toFixed(1)}% ＝ ${fmt(x.monthly)} 元</b>。`)}
+      ${li(`一次退伍金：每年 1.5 個基數（最多 60）→ ${+x.lumpB.toFixed(3)} 個基數 × 本俸 2 倍 ＝ ${fmt(x.lump)} 元；月退 ${x.be} 個月追平。`)}
+    </ul>`) +
+    sec('參、軍人保險退伍給付', `<ul class="mb-0">
+      ${li(`依軍人保險條例第 16 條，保險滿 5 年給 5 個基數，第 6～10 年每年 1 個、第 11～15 年每年 2 個、第 16～20 年每年 3 個，滿 20 年後每年 1 個，最多 45 個基數；未滿一年的月數按比例。`)}
+      ${li(`保險年資 ${sv.y} 年 ${sv.m} 月 → <b>${+x.ins.toFixed(3)} 個基數</b>，基數＝退伍時本俸 ${fmt(x.finalPay)} 元。`)}
+      ${li(`<b>給付約 ${fmt(x.insAmt)} 元</b>。可到<a href="https://btlife.twfhclife.com.tw/miinsu/" target="_blank" rel="noopener">臺銀人壽軍保試算</a>核對。`)}
+    </ul>`) +
+    sec('肆、加發一次退伍金', `<ul class="mb-0">
+      ${li(`依服役條例第 26 條：擇領退休俸者，退撫新制（86/1/1）起到條例修正施行前（107/6/30）的年資，每 1 年加發 0.5 個基數，最多 10 個基數。`)}
+      ${li(`可算的期間：${rtDs(s0)}～2018/6/30 ＝ <b>${x.yrs} 年 ${x.days} 天</b>（${x.yrs} × 0.5 ＋ ${x.days}/365 × 0.5 ＝ ${x.addB.toFixed(3)} 個基數）。`)}
+      ${li(`<b>加發約 ${fmt(x.addAmt)} 元</b>（${x.addB.toFixed(3)} × 本俸 2 倍 ${fmt(x.finalPay * 2)}）。未滿一年的畸零天數官方怎麼算還不確定，這裡按天精算。`)}
+    </ul>`) +
+    sec('伍、身故後的遺屬給與', `<ul class="mb-0">
+      ${li(`<b>遺屬不是軍公教人員</b>：可擇領遺屬年金，約月退的一半 <b>${fmt(half)} 元／月</b>；無職業的榮民遺眷家戶代表，健保費也可由退輔會補助。`)}
+      ${li(`<b>遺屬是軍公教人員</b>：只能領遺屬一次金（服役條例第 37 條），依已領月退的月數分三種：`)}
+    </ul><ol class="mb-0 mt-1">
+      ${li(`領月退未滿 1 年：一次退伍金全額，約 ${fmt(x.lump)} 元。`)}
+      ${li(`1 年以上未滿 3 年：一次退伍金扣掉已領的月退，剩不到一半就補到一半，最少約 ${fmt(Math.round(x.lump / 2))} 元。`)}
+      ${li(`3 年以上：一次退伍金扣掉已領月退的餘額，再加 6 個基數（本俸 2 倍 × 6 ＝ 約 ${fmt(x.finalPay * 12)} 元）；領滿 ${x.be} 個月後就沒有餘額，只剩這 6 個基數。`)}
+    </ol>`) +
+    sec('陸、遺產與財產信託', `<ul class="mb-0">
+      ${li(`月退是「活著才領」，人走就停（除了上面的遺屬給與），不像一次領的錢可以留下來，這是選月退唯一的缺點。`)}
+      ${li(`退伍後可以用月退的一部分規劃<b>保險</b>或<b>財產信託</b>，把這個缺點補起來。`)}
+      ${li(`人壽保險的身故給付，每一申報戶全年合計 <b>3,740 萬元以下</b>免計入基本所得額（所得基本稅額條例，113 年起的額度）。`)}
+      ${li(`信託、保險的細節（受益人、稅務）請找專業人員規劃。`)}
+    </ul>`) +
+    sec('柒、全民健保', `<ul class="mb-0">
+      ${li(`全民健康保險法第 10 條：榮民、榮民遺眷家戶代表屬於<b>第六類第一目</b>被保險人。沒有工作的榮民要以榮民身分自己投保（第六類優先於依附眷屬）。`)}
+      ${li(`第 27 條：榮民（與遺眷家戶代表）的保險費由退輔會補助；眷屬自付 30%、退輔會補助 70%。`)}
+      ${li(`金額（健保署 110 年起的平均保費）：無職業榮民每人每月 1,377 元由退輔會全額補助；無職業眷屬每人每月自付 413 元（補助 964 元）。保費有調整時以健保署公告為準。`)}
+      ${li(`可依附加保的眷屬：無職業的配偶、父母；未成年且無職業，或成年但無謀生能力、仍在學且無職業的子女。`)}
+      ${li(`遺眷家戶代表要向退輔會申請榮民遺眷家戶代表證，一戶限一人。`)}
+    </ul>`) +
+    sec('捌、退休所得稅與再任限制', `<ul class="mb-0">
+      ${li(`所得稅法第 14 條第 1 項第 9 類：按月領的退休俸，每年領的總額先扣定額免稅，超過的部分才併入綜合所得。<b>${RT_TAX.year} 年度為 ${fmt(RT_TAX.amt)} 元</b>（約每月 ${fmt(Math.round(RT_TAX.amt / 12))} 元；${RT_TAX.prev}），財政部每年依物價調整公告。`)}
+      ${li(`${taxLine}。`)}
+      ${li(`<b>再任停領</b>：領月退後再任由政府預算支給薪酬的職務（或政府持股超過 20% 的事業等），每月薪酬超過「公務人員委任第一職等本俸最高俸額＋專業加給」合計，就停領月退。這個門檻會隨調薪改變（2026/7 起專業加給調高），實際金額請以退輔會、國防部公告為準。`)}
+    </ul>`) +
+    `<div class="rt-foot">金額依帳本裡的退休規劃基本資料、${RT_PAY.label}俸額表即時試算，只供參考，實際以核定為準。法規數字（免稅額、健保費、再任門檻）每年可能調整。</div>`;
 }
 function renderRetireCalc(c) {
   const k = Math.min(rtPos, rtSpanM(c)), t = rtTAt(c, k), x = rtCalcAt(c, t), sv = x.svc;
@@ -4850,6 +4927,7 @@ $('#retireView').addEventListener('change', e => {
 $('#retireView').addEventListener('click', e => {
   const j = e.target.closest('[data-rt-j]'); if (j) { rtPos = j.dataset.rtJ === 'now' ? 0 : rtSpanM(rtCfg()); rtUpdate(); return; }
   if (e.target.closest('#rtGo')) { location.hash = 'retire-calc'; return; }
+  if (e.target.closest('#rtRepGo')) { location.hash = 'retire-report'; window.scrollTo({top: 0}); return; }
   if (e.target.closest('#rtPasteGo')) {
     const n = rtParseSet($('#rtPaste').value.trim());
     if (!n) { toast('看不懂這個連結，請貼上完整的帶入連結', 'warning'); return; }
@@ -4878,8 +4956,8 @@ function rtApplyLink() {
   }
   try { history.replaceState(null, '', '#retire'); } catch (e) { location.hash = 'retire'; }
 }
-$('#rtBack').addEventListener('click', () => { if (location.hash === '#retire-calc' && history.length > 1) history.back(); else location.hash = 'retire'; });
-addEventListener('resize', () => { if (view === 'retire' && !rtCalc) rtUpdate(); });
+$('#rtBack').addEventListener('click', () => { if (/^#retire-(calc|report)$/.test(location.hash) && history.length > 1) history.back(); else location.hash = 'retire'; });
+addEventListener('resize', () => { if (view === 'retire' && !rtCalc && !rtRep) rtUpdate(); });
 function showView(v) {
   for (const k in charts) if (charts[k]) charts[k].__growKey = null;   // 換頁後長條圖進場動畫重播
   const m = /^etf-(.+)$/.exec(v || '');
@@ -4889,7 +4967,7 @@ function showView(v) {
   if (!(m || v === 'buys')) returnToBuys = returnToBuys && false;
   applyEtfMode(); renderSavTab();
   v = m || v === 'etf' || v === 'stock' ? 'overview' : v;
-  if (v === 'retire-calc') { rtCalc = true; v = 'retire'; } else if (v === 'retire') rtCalc = false;
+  if (v === 'retire-calc') { rtCalc = true; rtRep = false; v = 'retire'; } else if (v === 'retire-report') { rtRep = true; rtCalc = false; v = 'retire'; } else if (v === 'retire') rtCalc = rtRep = false;
   view = ['pledge', 'credit', 'savings', 'signal', 'retire', 'buys', 'paste', 'settings'].includes(v) ? v : 'overview';   // 舊的 #chat（問 AI 已移除）會回到投資總覽
   document.querySelectorAll('[data-view]').forEach(el => el.classList.toggle('d-none', el.dataset.view !== view));
   document.querySelectorAll('[name=view]').forEach(r => { r.checked = r.value === view; });
@@ -4910,7 +4988,7 @@ function showView(v) {
   else if (view === 'buys') renderBuys();
   else if (view === 'paste' || view === 'settings') { renderSyncStatus(); renderStorageMsg(); renderSnapshots(); if (view === 'settings') tgRefresh(); }
   else { renderAll(); Object.values(charts).forEach(ch => !ch.isDisposed() && ch.getDom().offsetParent && ch.resize()); }   // 只調整看得到的圖表
-  const want = view === 'overview' && etfOpen ? `etf-${sym}` : view === 'overview' && ovSec ? ovSec : view === 'retire' && rtCalc ? 'retire-calc' : view;
+  const want = view === 'overview' && etfOpen ? `etf-${sym}` : view === 'overview' && ovSec ? ovSec : view === 'retire' && rtCalc ? 'retire-calc' : view === 'retire' && rtRep ? 'retire-report' : view;
   if (view !== 'overview') window.scrollTo({top: 0});
   if (location.hash.slice(1) !== want) { try { history.replaceState(null, '', '#' + want); } catch (e) {} }
   renderRemind();
@@ -5523,7 +5601,7 @@ document.querySelectorAll('[name=view]').forEach(r => r.addEventListener('click'
   if (v === 'pledge') { pledgeSection = null; pledgeBroker = null; $('#loanFormCard').classList.add('d-none'); $('#repayFormCard').classList.add('d-none'); }
   if (v === 'credit') creditDetail = false;
   if (v === 'savings') { savEditId = null; savOpen = {form: false, list: false}; }
-  if (v === 'retire') rtCalc = false;
+  if (v === 'retire') rtCalc = rtRep = false;
   if (location.hash.slice(1) === v) showView(v); else location.hash = v;
   window.scrollTo({top: 0});
 }));
