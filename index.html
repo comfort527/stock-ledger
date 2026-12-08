@@ -447,6 +447,7 @@ button.sig-lg.sel{background:rgba(var(--tblr-primary-rgb),.1);box-shadow:inset 0
 .broker-card{cursor:pointer;transition:border-color .15s,box-shadow .15s}
 .broker-card:hover{border-color:var(--tblr-primary)}
 .broker-card:focus-visible{outline:2px solid var(--tblr-primary);outline-offset:2px}
+.lh-amt{font-size:1.6rem;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
 .loan-part{margin-top:.9rem;padding:.7rem .75rem;border-radius:10px;background:var(--tblr-bg-surface-secondary);transition:background .15s}
 .loan-part:hover{background:rgba(var(--tblr-primary-rgb),.08)}
 .loan-part .lp-head{display:flex;align-items:center;gap:.5rem;margin-bottom:.35rem;font-weight:600}
@@ -1078,7 +1079,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
                       <div class="col-6 col-md-4"><label class="form-label" for="txPrice">單價</label><input type="number" class="form-control" id="txPrice" name="price" min="0" step="0.01" required></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txSide">買賣</label><select class="form-select" id="txSide" name="side"><option value="buy">買進</option><option value="sell">賣出</option></select></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txFee">手續費</label><input type="number" class="form-control" id="txFee" name="fee" min="0" step="1" value="20"></div>
-                      <div class="col-6 col-md-4" id="txFundWrap"><label class="form-label" for="txFund">資金來源</label><select class="form-select" id="txFund" name="fund"><option value="">自有資金</option><option value="pledge">質押借款</option><option value="pledgeDiv">質押配息再投入</option></select></div>
+                      <div class="col-6 col-md-4" id="txFundWrap"><label class="form-label" for="txFund">資金來源</label><select class="form-select" id="txFund" name="fund"><option value="">自有資金</option><option value="pledge">質押借款</option><option value="pledgeDiv">質押配息再投入</option><option value="credit">信貸</option></select></div>
                       <div class="col-6 col-md-4 d-none" id="txTaxWrap"><label class="form-label" for="txTax">交易稅 <span class="form-label-description">空白＝自動</span></label><input type="number" class="form-control" id="txTax" name="tax" min="0" step="1"></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txTotal">總金額 <span class="form-label-description">空白＝自動計算</span></label><input type="number" class="form-control" id="txTotal" name="total" min="0" step="1"></div>
                     </div>
@@ -1232,7 +1233,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
               <select class="form-select form-select-sm" id="buySec" style="width:auto" aria-label="篩選範圍"><option value="all">全部</option><option value="etf">ETF 存股</option><option value="stock">個股買賣</option></select>
               <select class="form-select form-select-sm" id="buySym" style="width:auto" aria-label="篩選代號"></select>
               <select class="form-select form-select-sm" id="buyFund" style="width:auto" aria-label="篩選資金來源">
-                <option value="all">全部類別</option><option value="">買進（自有資金）</option><option value="pledge">質押買進</option><option value="pledgeDiv">配息滾入</option><option value="div">配息</option><option value="sell">只看賣出</option>
+                <option value="all">全部類別</option><option value="">買進（自有資金）</option><option value="pledge">質押買進</option><option value="pledgeDiv">配息滾入</option><option value="credit">信貸買進</option><option value="div">配息</option><option value="sell">只看賣出</option>
               </select>
               <button class="btn btn-sm" id="buySort"><i class="ti ti-arrows-sort me-1"></i><span>新→舊</span></button>
               <button class="btn btn-primary btn-sm" id="buyAdd"><i class="ti ti-plus me-1"></i>新增買賣</button>
@@ -1926,9 +1927,11 @@ const fmtPer = v => nf(2, 4).format(Number(v));
 // 除息日前（不含當天）買進的股數
 const isSell = t => t.side === 'sell';
 // 資金來源：自有資金／質押借款／質押配息再投入（用質押部位領到的配息再買進，算在再投資部位裡）
-const FUND_LABEL = {'': '自有資金', pledge: '質押借款', pledgeDiv: '質押配息再投入'};
-const isPledgeFund = t => !isSell(t) && (t.fund === 'pledge' || t.fund === 'pledgeDiv');
+const FUND_LABEL = {'': '自有資金', pledge: '質押借款', pledgeDiv: '質押配息再投入', credit: '信貸'};
+// 「借款買的」：質押借款、質押配息再投入、信貸（2026/12 加信貸）都算再投資
+const isPledgeFund = t => !isSell(t) && (t.fund === 'pledge' || t.fund === 'pledgeDiv' || t.fund === 'credit');
 const fundBadge = f => f === 'pledgeDiv' ? '<span class="badge bg-teal-lt kind" title="用質押部位的配息再買進">配息滾入</span>'
+  : f === 'credit' ? '<span class="badge bg-indigo-lt kind" title="用信貸的錢買的">信貸買進</span>'
   : '<span class="badge bg-cyan-lt kind" title="用質押借款買的">質押買進</span>';
 const sellTax = (sym, amount) => Math.floor(amount * (/^00/.test(sym) ? 0.001 : 0.003));   // ETF 0.1%、股票 0.3%
 const sellTotal = (shares, price, fee, tax) => Math.round(shares * price) - fee - tax;
@@ -3678,24 +3681,25 @@ $('#pledgeTop').addEventListener('keydown', e => { const c = e.target.closest('[
 // ===== 再投資：買進紀錄標成「質押借款」的部分 =====
 // 同一檔有自有、質押兩種資金時：賣出依兩邊的股數比例扣；配息依除息前兩邊的股數比例分
 function reinvestCalc() {
+  const ya = new Date(); ya.setDate(ya.getDate() - 365); const yearAgo = localDate(ya);   // 近 12 個月配息（配息覆蓋率用）
   const tagged = [...new Set(txs.filter(isPledgeFund).map(t => t.symbol))].sort();
   const items = tagged.map(sy => {
     const list = txs.filter(t => t.symbol === sy).sort((a, b) => a.date.localeCompare(b.date) || (isSell(a) - isSell(b)));
     // pC＝質押部位剩下的成本，其中 lC 是借款投入、dC 是配息滾入
-    let pS = 0, pC = 0, lC = 0, dC = 0, oS = 0, oC = 0, buyCost = 0, loanBuy = 0, divBuy = 0, realized = 0, sellIn = 0;
+    let pS = 0, pC = 0, lC = 0, dC = 0, cC = 0, oS = 0, oC = 0, buyCost = 0, loanBuy = 0, divBuy = 0, creditBuy = 0, realized = 0, sellIn = 0;
     for (const t of list) {
       if (isSell(t)) {
         const tot = pS + oS, fr = tot ? pS / tot : 0, sh = Math.min(t.shares, tot) * fr;
         const k = pS ? sh / pS : 0, basis = pC * k;
-        pC -= basis; lC -= lC * k; dC -= dC * k; pS -= sh; realized += t.total * fr - basis; sellIn += t.total * fr;
+        pC -= basis; lC -= lC * k; dC -= dC * k; cC -= cC * k; pS -= sh; realized += t.total * fr - basis; sellIn += t.total * fr;
         const osh = Math.min(t.shares, tot) - sh; oC -= oS ? oC * osh / oS : 0; oS -= osh;
       } else if (isPledgeFund(t)) {
         pS += t.shares; pC += t.total; buyCost += t.total;
-        if (t.fund === 'pledgeDiv') { dC += t.total; divBuy += t.total; } else { lC += t.total; loanBuy += t.total; }
+        if (t.fund === 'pledgeDiv') { dC += t.total; divBuy += t.total; } else if (t.fund === 'credit') { cC += t.total; creditBuy += t.total; } else { lC += t.total; loanBuy += t.total; }
       } else { oS += t.shares; oC += t.total; }
     }
     // 配息：除息日前（沒有除息日就用發放日）兩邊各有多少股
-    let div = 0, paidDiv = 0;
+    let div = 0, paidDiv = 0, div12 = 0;
     for (const d of divs.filter(d => d.symbol === sy)) {
       const cut = d.exDate || d.payDate; let ps = 0, all = 0;
       for (const t of list) if (t.date < cut) {
@@ -3704,14 +3708,14 @@ function reinvestCalc() {
       }
       if (all > 0 && ps > 0) {
         const amount = d.amount * ps / all; div += amount;
-        if (!isPending(d)) paidDiv += amount;
+        if (!isPending(d)) { paidDiv += amount; if (d.payDate > yearAgo) div12 += amount; }
       }
     }
     const q = autoPrice(sy), shares = Math.round(pS), cost = Math.round(pC);
     const mv = q && shares > 0 ? Math.round(shares * q.price) : null;
     // 均價沿用平均成本法；含息只扣這批已入帳的配息，使用四捨五入前的精度計算
     const buyAvg = shares > 0 ? pC / pS : null, netAvg = shares > 0 ? (pC - paidDiv) / pS : null;
-    return {sy, q, shares, cost, buyAvg, netAvg, pS, pC, paidDiv, costLoan: Math.round(lC), costDiv: Math.round(dC), buyCost, loanBuy, divBuy, mv, unreal: mv != null ? mv - cost : null,
+    return {sy, q, shares, cost, buyAvg, netAvg, pS, pC, paidDiv, costLoan: Math.round(lC), costDiv: Math.round(dC), costCredit: Math.round(cC), buyCost, loanBuy, divBuy, creditBuy, div12, mv, unreal: mv != null ? mv - cost : null,
       div: Math.round(div), realized: Math.round(realized), n: list.filter(isPledgeFund).length};
   });
   const sum = k => items.reduce((a, x) => a + (x[k] || 0), 0);
@@ -3722,16 +3726,25 @@ function reinvestCalc() {
   // 含息均價也算進借款利息（2026/12 使用者要求）：全部利息（已付＋目前累積）照各檔「用借款買進的金額」比例分攤，
   // 配息滾入買的不分；含息均價＝（剩下成本－已入帳配息＋分到的利息）÷剩下股數
   const loanAll = items.reduce((a, x) => a + x.loanBuy, 0), intAll = paidInt + accInt;
+  // 信貸利息（2026/12）：已扣款期數的利息，依「標成信貸的買進金額 ÷ 信貸原貸總額」比例算進來（最多 100%），再照各檔信貸買進金額分攤
+  const creditAll = items.reduce((a, x) => a + x.creditBuy, 0);
+  let creditInt = 0, creditUse = 0;
+  if (creditAll) try {
+    const cl = CREDIT_LOANS.map(c => ({c, x: creditCalc(c)})), orig = cl.reduce((a, {c}) => a + c.amount, 0);
+    creditUse = orig ? Math.min(1, creditAll / orig) : 0;
+    creditInt = Math.round(cl.reduce((a, {x}) => a + x.paidIntKnown, 0) * creditUse);
+  } catch (e) {}
   for (const x of items) {
-    x.intShare = loanAll ? intAll * x.loanBuy / loanAll : 0;
+    x.intShare = (loanAll ? intAll * x.loanBuy / loanAll : 0) + (creditAll ? creditInt * x.creditBuy / creditAll : 0);
     x.netAvg = x.shares > 0 ? (x.pC - x.paidDiv + x.intShare) / x.pS : null;
   }
   const cost = sum('cost'), mv = sum('mv'), div = sum('div'), realized = sum('realized');
   const unreal = missing.length ? null : mv - cost;
   const gain = unreal == null ? null : unreal + div + realized;
   // 配息滾入的錢已經算在成本裡，配息收入照算一次，損益不會重複
-  return {items, cost, costLoan: sum('costLoan'), costDiv: sum('costDiv'), divBuy: sum('divBuy'), buyCost: sum('buyCost'), mv, div, realized, unreal, gain, paidInt, accInt, interest: paidInt + accInt,
-    net: gain == null ? null : gain - paidInt - accInt, balance, missing, n: sum('n')};
+  // interest＝質押利息（已付＋目前累積，月份圖照這個分攤）；creditInt＝分到的信貸利息；intAll＝兩者合計，淨賺扣的是 intAll
+  return {items, cost, costLoan: sum('costLoan'), costDiv: sum('costDiv'), costCredit: sum('costCredit'), divBuy: sum('divBuy'), buyCost: sum('buyCost'), div12: sum('div12'), mv, div, realized, unreal, gain, paidInt, accInt, interest: paidInt + accInt,
+    creditInt, creditUse, intAll: paidInt + accInt + creditInt, net: gain == null ? null : gain - paidInt - accInt - creditInt, balance, missing, n: sum('n')};
 }
 // ===== 繳息紀錄 =====
 // 有日期的繳息＝還款紀錄裡的利息；群益另有券商結算的「已付利息」累計（沒有逐筆日期）
@@ -3850,11 +3863,29 @@ function renderPledgeTop() {
     <div class="col-12 col-md-6"><div class="card broker-card h-100" role="button" tabindex="0" data-psec="reinvest"><div class="card-body">
       ${head('chart-arrows-vertical', '再投資', r.n ? `<span class="badge bg-cyan-lt">${r.items.length} 檔・${r.n} 筆</span>` : '<span class="badge bg-secondary-lt">尚未標記</span>')}
       ${r.n ? `<div class="row g-3">
-        <div class="col-6"><div class="kv-label">投入成本（借款）</div><div class="bk-amt">${wan(r.costLoan)}</div><div class="kv-sub">質押餘額的 ${bal ? (r.costLoan / bal * 100).toFixed(0) : 0}%</div></div>
+        <div class="col-6"><div class="kv-label">投入成本（借款）</div><div class="bk-amt">${wan(r.costLoan + r.costCredit)}</div><div class="kv-sub">${r.costCredit ? `質押 ${wan(r.costLoan)}＋信貸 ${wan(r.costCredit)}` : `質押餘額的 ${bal ? (r.costLoan / bal * 100).toFixed(0) : 0}%`}</div></div>
         <div class="col-6"><div class="kv-label">目前市值</div><div class="kv-value fs-3">${r.missing.length ? '—' : wan(r.mv)}</div><div class="kv-sub">未實現 ${signedWan(r.unreal)}</div></div>
-        <div class="col-6"><div class="kv-label">領到配息</div><div class="kv-value">${wan(r.div)}</div><div class="kv-sub">${r.costDiv ? `配息滾入 ${wan(r.costDiv)}・` : ''}付出利息 ${wan(r.interest)}</div></div>
+        <div class="col-6"><div class="kv-label">領到配息</div><div class="kv-value">${wan(r.div)}</div><div class="kv-sub">${r.costDiv ? `配息滾入 ${wan(r.costDiv)}・` : ''}付出利息 ${wan(r.intAll)}</div></div>
         <div class="col-6"><div class="kv-label">扣利息後淨賺</div><div class="kv-value">${signedWan(r.net)}</div><div class="kv-sub">價差＋配息－利息</div></div>
-      </div>` : `<div class="text-secondary">還沒有標記哪些買進是用借款的錢。到投資總覽編輯買進紀錄，把「資金來源」改成「質押借款」或「質押配息再投入」，這裡就會統計成本、市值、配息和利息。</div>`}
+      </div>` : `<div class="text-secondary">還沒有標記哪些買進是用借款的錢。到投資總覽編輯買進紀錄，把「資金來源」改成「質押借款」「質押配息再投入」或「信貸」，這裡就會統計成本、市值、配息和利息。</div>`}
+    </div></div></div>
+    ${loanHealthHtml(bal + cBal, cPay + pInt, r)}`;
+}
+// 借款健康度（2026/12 使用者要求）：配息能付掉幾成每月借款支出、整體槓桿（借款總額 ÷ 全部股票市值）
+function loanHealthHtml(debt, outgo, r) {
+  const divM = r.div12 / 12, cover = outgo ? divM / outgo : 0;
+  const all = secSummary(symbols()), lev = all.mv && !all.missing ? debt / all.mv : null;
+  const lv = lev == null ? null : lev < 0.3 ? {cls: 'green', text: '安全'} : lev < 0.5 ? {cls: 'yellow', text: '注意'} : {cls: 'red', text: '偏高'};
+  const cc = cover >= 1 ? 'green' : cover >= 0.6 ? 'yellow' : 'orange';
+  return `<div class="col-12"><div class="card"><div class="card-body">
+      <h3 class="card-title mb-3"><i class="ti ti-scale me-1"></i>借款健康度</h3>
+      <div class="row g-3">
+        <div class="col-12 col-md-6"><div class="kv-label">配息可付掉借款支出</div><div class="lh-amt text-${cc}">${r.n ? (cover * 100).toFixed(0) + '%' : '—'}</div>
+          <div class="progress progress-sm my-2" role="img" aria-label="配息覆蓋 ${(cover * 100).toFixed(0)}%"><div class="progress-bar bg-${cc}" style="width:${Math.min(100, cover * 100)}%"></div></div>
+          <div class="kv-sub">${r.n ? `借款買的股票近 12 個月配息，每月約 ${fmt(Math.round(divM))}；每月付出約 ${fmt(Math.round(outgo))}${cover >= 1 ? '，配息足夠支付' : `，每月還差約 ${fmt(Math.round(outgo - divM))}`}` : '還沒標記借款買的股票'}</div></div>
+        <div class="col-12 col-md-6"><div class="kv-label">整體槓桿</div><div class="lh-amt">${lev == null ? '—' : `<span class="text-${lv.cls}">${(lev * 100).toFixed(0)}%</span> <span class="badge bg-${lv.cls}-lt align-middle">${lv.text}</span>`}</div>
+          <div class="kv-sub mt-2">借款總額 ${wan(debt)} ÷ 全部股票市值 ${all.mv ? wan(all.mv) : '—'}${lev == null && all.missing ? '（還有股價沒抓到）' : ''}<br>30% 以下安全、30～50% 注意、50% 以上偏高</div></div>
+      </div>
     </div></div></div>`;
 }
 // ===== 追繳風險試算：離追繳還能跌多少、擔保品一起跌時的維持率與要還多少 =====
@@ -3907,11 +3938,11 @@ function renderReinvest() {
         <div id="rvMonthChart" class="chart" style="height:260px"></div>
       </div>
     </div></div>
-    ${statCard(card, 'coins', 'blue', '投入成本（借款）', fmt(r.costLoan), `借款餘額 ${fmt(r.balance)}・已用 ${r.balance ? (r.costLoan / r.balance * 100).toFixed(1) : 0}%`)}
+    ${statCard(card, 'coins', 'blue', '投入成本（借款）', fmt(r.costLoan + r.costCredit), `質押 ${fmt(r.costLoan)}（質押餘額 ${fmt(r.balance)}・已用 ${r.balance ? (r.costLoan / r.balance * 100).toFixed(1) : 0}%）${r.costCredit ? `<br>信貸 ${fmt(r.costCredit)}` : ''}`)}
     ${statCard(card, 'chart-line', 'blue', '目前市值', r.missing.length ? '—' : fmt(r.mv), r.missing.length ? `${r.missing.map(x => esc(x.sy)).join('、')} 還沒抓到股價` : `未實現 ${signedFmt(r.unreal)}`)}
-    ${statCard(card, 'coin', 'orange', '領到配息', fmt(r.div), `${r.costDiv ? `配息滾入 ${fmt(r.costDiv)}（再買進的股票成本）<br>` : ''}利息成本 ${fmt(r.interest)}（已付 ${fmt(r.paidInt)}＋目前 ${fmt(r.accInt)}）`)}
+    ${statCard(card, 'coin', 'orange', '領到配息', fmt(r.div), `${r.costDiv ? `配息滾入 ${fmt(r.costDiv)}（再買進的股票成本）<br>` : ''}利息成本 ${fmt(r.intAll)}（質押已付 ${fmt(r.paidInt)}＋目前 ${fmt(r.accInt)}${r.creditInt ? `＋信貸 ${fmt(r.creditInt)}` : ''}）${r.creditInt ? `<br>信貸利息依信貸買進佔原貸 ${(r.creditUse * 100).toFixed(0)}% 計` : ''}`)}
     ${statCard(card, 'scale', r.net == null ? 'blue' : r.net >= 0 ? 'red' : 'green', '扣利息後淨賺', signedFmt(r.net),
-      r.net == null ? '等股價載入' : `價差 ${signedFmt(r.unreal + r.realized)}＋配息 ${fmt(r.div)}－利息 ${fmt(r.interest)}`)}
+      r.net == null ? '等股價載入' : `價差 ${signedFmt(r.unreal + r.realized)}＋配息 ${fmt(r.div)}－利息 ${fmt(r.intAll)}`)}
     <div class="col-12"><details class="card rv-fold" id="rvStocks"${rvOpen ? ' open' : ''}>
       <summary class="card-header" style="cursor:pointer"><h3 class="card-title">用借款買的股票 <span class="small fw-normal text-secondary ms-1">${r.items.filter(x => x.shares > 0).length} 檔</span></h3><i class="ti ti-chevron-down ms-auto text-secondary rv-chev"></i></summary>
       <div class="table-responsive"><table class="table table-vcenter card-table num-table mb-0">
@@ -3992,7 +4023,7 @@ function renderPledge() {
   $('#pledgeBack').classList.toggle('d-none', !sec);
   $('#pledgeBack').innerHTML = `<i class="ti ti-chevron-left me-1"></i>${detail ? '所有券商' : '股票質押'}`;
   $('#pledgePre').textContent = detail || sec === 'interest' ? '借款投資・股票質押' : '借款投資';
-  $('#pledgeTitle').textContent = detail ? pledgeBroker : sec === 'loan' ? '借款' : sec === 'reinvest' ? '再投資' : sec === 'interest' ? '繳息紀錄' : '借款與再投資';
+  $('#pledgeTitle').textContent = detail ? pledgeBroker : sec === 'loan' ? '借款' : sec === 'reinvest' ? '再投資' : sec === 'interest' ? '繳息紀錄' : '借款投資';
   if (sec === 'interest') $('#pledgeBack').innerHTML = '<i class="ti ti-chevron-left me-1"></i>借款';
   $('#pledgeTopWrap').classList.toggle('d-none', !!sec);
   $('#reinvestWrap').classList.toggle('d-none', sec !== 'reinvest');
@@ -5085,7 +5116,7 @@ function chatSummary() {
   const closedE = xs.filter(x => x.closed);
   if (closedE.length) L.push('已出清 ETF：' + closedE.map(x => `${x.s} ${stockName(x.s)} 已實現 ${wanS(x.realized)}、配息 ${wanS(x.divSum)}`).join('；'));
   // 買進三類
-  const cats = {'': ['買進（自有資金）', 0, 0, 0], pledge: ['質押買進', 0, 0, 0], pledgeDiv: ['配息滾入', 0, 0, 0]};
+  const cats = {'': ['買進（自有資金）', 0, 0, 0], pledge: ['質押買進', 0, 0, 0], pledgeDiv: ['配息滾入', 0, 0, 0], credit: ['信貸買進', 0, 0, 0]};
   for (const tx of txs) { if (!isETF(tx.symbol) || isSell(tx)) continue; const c = cats[tx.fund || ''] || cats['']; c[1]++; c[2] += tx.total; const r = lotReturns(tx.symbol)[tx.id]; if (r) c[3] += r.gain; }
   L.push('ETF 買進分類（筆數、投入、含息賺損）：' + Object.values(cats).map(c => `${c[0]} ${c[1]} 筆、${wanS(c[2])}、${wanS(c[3])}`).join('；'));
   // 配息
@@ -5147,7 +5178,7 @@ function chatSummary() {
 const clampN = (v, d, max) => Math.max(1, Math.min(max, Number.isInteger(v) ? v : d));
 const inRange = (d, a, b) => (!a || d >= a) && (!b || d <= b);
 const symName = s => `${s}${stockName(s) ? ' ' + stockName(s) : ''}`;
-const FUND_TXT = {'': '自有', pledge: '質押借款', pledgeDiv: '配息滾入'};
+const FUND_TXT = {'': '自有', pledge: '質押借款', pledgeDiv: '配息滾入', credit: '信貸'};
 function chatTool(name, inp) {
   inp = inp && typeof inp === 'object' ? inp : {};
   const sym = typeof inp.symbol === 'string' ? inp.symbol.trim().toUpperCase() : '';
@@ -5342,7 +5373,7 @@ function renderBuys() {
     .sort((a, b) => (buyDesc ? -1 : 1) * (a.date.localeCompare(b.date) || a.symbol.localeCompare(b.symbol)));
   // 三類小計（買進＝自有資金、質押買進、配息滾入）：算目前範圍內全部買進，不受類別篩選影響；有質押或配息滾入的買進才顯示
   const scopeBuys = txs.filter(t => inSec.has(t.symbol) && (ss === 'all' || t.symbol === ss) && !isSell(t));
-  const cats = [['', '<span class="badge bg-blue-lt kind">買進</span>'], ['pledge', fundBadge('pledge')], ['pledgeDiv', fundBadge('pledgeDiv')]].map(([k, badge]) => {
+  const cats = [['', '<span class="badge bg-blue-lt kind">買進</span>'], ['pledge', fundBadge('pledge')], ['pledgeDiv', fundBadge('pledgeDiv')], ['credit', fundBadge('credit')]].map(([k, badge]) => {
     const list = scopeBuys.filter(t => (t.fund || '') === k), cost = list.reduce((a, t) => a + t.total, 0);
     let gain = 0, gCost = 0;
     for (const t of list) { const r = isETF(t.symbol) ? lotReturns(t.symbol)[t.id] : null; if (r) { gain += r.gain; gCost += t.total; } }
