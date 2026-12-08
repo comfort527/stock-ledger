@@ -3020,6 +3020,8 @@ function getChart(id) {
       ch.__w = w; ch.__h = h;
       if (ch.__growUntil > performance.now() && w && h) { const opt = ch.getOption(); rz(o); ch.clear(); ch.setOption(opt); } else rz(o);
     };
+    // 版面變了（例如首頁切成左右兩欄、旁邊卡片載入）但視窗沒變時，window resize 不會觸發 → 盯著圖表 div 自己的大小，免得圖表凸出卡片
+    if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(() => { if (ch.isDisposed() || ch.getDom() !== el) { ro.disconnect(); return; } if (el.clientWidth) ch.resize(); })); ro.observe(el); }
   }
   return charts[id];
 }

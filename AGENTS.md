@@ -30,7 +30,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 - 網址：https://comfort527.github.io/stock-ledger/
 - 股價服務：https://stock-price.comfort527.workers.dev （使用者自己在 Cloudflare 部署）
 - **圖示**（2026/12 改成森林手繪版：森林光束背景＋金幣階梯＋上升箭頭，用使用者的 draw 技能〔gpt-image-2〕畫的；2026/11 的深藍版已換掉）：所有圖示網址都帶 `?v=20261201a`（`index.html` 的 `<link>`、head 小程式裡換用的 `manifest-app.webmanifest?v=`，以及 `manifest.webmanifest`、`manifest-app.webmanifest` 兩份清單裡的 `src`），換圖時全部的版本號要一起改，瀏覽器才會抓新圖（`icons/` 插圖的 `?v=` 寫在 index.html 的圖示樣式裡，也要一起改）；`theme-color` 是 `#4c7a45`，manifest 的 `background_color` 是 `#2f5a3a`。大圖示由 AI 原圖（1024px）縮出，原圖沒放進 repo。
-- 外部套件從 jsDelivr CDN 載入：Tabler 1.6.1（CSS）、Tabler Icons 3.48.0、ECharts 6.1.0。字型用 Google Fonts 的**芫荽 Iansui**（2026/12 使用者要求；`--tblr-font-sans-serif` 第一順位，只有 400 字重，粗體是瀏覽器模擬）；圖表用 `echarts.init(el, 'iansui')` 的主題（`CHART_FONT`），字型載入完成後把已畫的圖表重畫一次。導覽列也用芫荽（2026/12 曾改用莫大毛筆 Bakudai 子集字型，使用者要求改回芫荽，`fonts/` 已刪除；全站只用芫荽一種字型）。**沒有建置流程**，直接改 `index.html`。
+- 外部套件從 jsDelivr CDN 載入：Tabler 1.6.1（CSS）、Tabler Icons 3.48.0、ECharts 6.1.0。字型用 Google Fonts 的**芫荽 Iansui**（2026/12 使用者要求；`--tblr-font-sans-serif` 第一順位，只有 400 字重，粗體是瀏覽器模擬）；圖表用 `echarts.init(el, 'iansui')` 的主題（`CHART_FONT`），字型載入完成後把已畫的圖表重畫一次。每個圖表（`getChart()` 建立）都用 `ResizeObserver` 盯著自己的 div，版面改變但視窗沒變（首頁切成左右兩欄等）也會自動調整大小，不會凸出卡片（2026/12 修正）。導覽列也用芫荽（2026/12 曾改用莫大毛筆 Bakudai 子集字型，使用者要求改回芫荽，`fonts/` 已刪除；全站只用芫荽一種字型）。**沒有建置流程**，直接改 `index.html`。
 
 ## 資料怎麼存
 
