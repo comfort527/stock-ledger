@@ -3877,26 +3877,25 @@ function renderPledgeTop() {
     ${loanHealthHtml(bal + cBal, pInt, r)}`;
 }
 // 借款健康度（2026/12 使用者要求）：配息能付掉幾成「利息」與「每月現金支出」、整體槓桿（借款總額 ÷ 全部股票市值）
-// 配息用預估值（現在股數 × 近 12 個月每股配息）；信貸只算有標記拿去投資的比例（creditUse），沒標記就不算
+// 配息用預估值（現在股數 × 近 12 個月每股配息）；信貸利息與月付全部算進來（2026/12 使用者要求，不管有沒有標記拿去投資）
 function loanHealthHtml(debt, pInt, r) {
-  const cl = CREDIT_LOANS.map(c => ({c, x: creditCalc(c)})), use = r.creditUse || 0;
+  const cl = CREDIT_LOANS.map(c => ({c, x: creditCalc(c)}));
   const cPay = cl.reduce((a, {c, x}) => a + (x.next ? c.payment : 0), 0), cIntM = cl.reduce((a, {x}) => a + (x.next ? x.next.interest : 0), 0);
-  const divM = r.fwd12 / 12, intM = pInt + cIntM * use, cashM = pInt + cPay * use;
+  const divM = r.fwd12 / 12, intM = pInt + cIntM, cashM = pInt + cPay;
   const pctOf = v => (v * 100).toFixed(0) + '%';
   const iCov = intM ? divM / intM : 0, cCov = cashM ? divM / cashM : 0;
   const iC = iCov >= 1.5 ? 'green' : iCov >= 1 ? 'yellow' : 'red', cC = cCov >= 1 ? 'green' : cCov >= 0.6 ? 'yellow' : 'orange';
   const bar = (v, c) => `<div class="progress progress-sm my-2" role="img" aria-label="${pctOf(v)}"><div class="progress-bar bg-${c}" style="width:${Math.min(100, v * 100)}%"></div></div>`;
   const all = secSummary(symbols()), lev = all.mv && !all.missing ? debt / all.mv : null;
   const lv = lev == null ? null : lev < 0.3 ? {cls: 'green', text: '安全'} : lev < 0.5 ? {cls: 'yellow', text: '注意'} : {cls: 'red', text: '偏高'};
-  const cNote = use ? `信貸按拿去投資的 ${(use * 100).toFixed(0)}% 計` : '信貸沒有標記拿去投資，不算進來';
   return `<div class="col-12"><div class="card"><div class="card-body">
       <h3 class="card-title mb-1"><i class="ti ti-scale me-1"></i>借款健康度</h3>
-      <div class="kv-sub mb-3">${r.n ? `借款買的股票預估每月配息約 <b>${fmt(Math.round(divM))}</b>（現在股數 × 近 12 個月每股配息）・${cNote}` : '還沒標記借款買的股票'}</div>
+      <div class="kv-sub mb-3">${r.n ? `借款買的股票預估每月配息約 <b>${fmt(Math.round(divM))}</b>（現在股數 × 近 12 個月每股配息）・利息與支出含質押＋全部信貸` : '還沒標記借款買的股票'}</div>
       <div class="row g-3">
         <div class="col-12 col-md-4"><div class="kv-label">配息 ÷ 利息（划不划算）</div><div class="lh-amt text-${iC}">${r.n ? pctOf(iCov) : '—'}</div>${r.n ? bar(iCov, iC) : ''}
-          <div class="kv-sub">每月利息約 ${fmt(Math.round(intM))}${use ? `（質押 ${fmt(pInt)}＋信貸 ${fmt(Math.round(cIntM * use))}）` : ''}${r.n ? (iCov >= 1 ? `，配息付完利息還多 ${fmt(Math.round(divM - intM))}` : `，配息不夠付利息，差 ${fmt(Math.round(intM - divM))}`) : ''}<br>低於 100% 就是在賠利息</div></div>
+          <div class="kv-sub">每月利息約 ${fmt(Math.round(intM))}（質押 ${fmt(pInt)}＋信貸 ${fmt(Math.round(cIntM))}）${r.n ? (iCov >= 1 ? `，配息付完利息還多 ${fmt(Math.round(divM - intM))}` : `，配息不夠付利息，差 ${fmt(Math.round(intM - divM))}`) : ''}<br>低於 100% 就是在賠利息</div></div>
         <div class="col-12 col-md-4"><div class="kv-label">配息 ÷ 每月現金支出</div><div class="lh-amt text-${cC}">${r.n ? pctOf(cCov) : '—'}</div>${r.n ? bar(cCov, cC) : ''}
-          <div class="kv-sub">每月付出約 ${fmt(Math.round(cashM))}${use ? `（質押利息＋信貸月付含還本）` : '（質押利息）'}${r.n ? (cCov >= 1 ? '，配息足夠支付' : `，每月要自己補約 ${fmt(Math.round(cashM - divM))}`) : ''}</div></div>
+          <div class="kv-sub">每月付出約 ${fmt(Math.round(cashM))}（質押利息 ${fmt(pInt)}＋信貸月付 ${fmt(cPay)}，含還本）${r.n ? (cCov >= 1 ? '，配息足夠支付' : `，每月要自己補約 ${fmt(Math.round(cashM - divM))}`) : ''}</div></div>
         <div class="col-12 col-md-4"><div class="kv-label">整體槓桿</div><div class="lh-amt">${lev == null ? '—' : `<span class="text-${lv.cls}">${pctOf(lev)}</span> <span class="badge bg-${lv.cls}-lt align-middle">${lv.text}</span>`}</div>
           <div class="kv-sub mt-2">借款總額 ${wan(debt)} ÷ 全部股票市值 ${all.mv ? wan(all.mv) : '—'}${lev == null && all.missing ? '（還有股價沒抓到）' : ''}<br>30% 以下安全、30～50% 注意、50% 以上偏高</div></div>
       </div>
