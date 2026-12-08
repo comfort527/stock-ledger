@@ -698,7 +698,12 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
 .rt-sub{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-top:10px;font-size:.875rem;color:#dbe9fa;min-height:28px}
 .rt-pill{background:rgba(255,255,255,.2);color:#fff;border-radius:999px;padding:2px 10px;font-weight:700;white-space:nowrap}
 .rt-pill.up{background:#e6f7ea;color:#2b8a3e}
-.rt-track{position:relative;margin:18px 4px 0}
+.rt-slide{display:flex;align-items:flex-start;gap:10px;margin-top:18px}
+.rt-sl-mid{flex:1;min-width:0}
+.rt-step{flex:0 0 auto;width:34px;height:34px;margin-top:3px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:rgba(255,255,255,.16);color:#fff;font-size:1.25rem;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer}
+.rt-step:hover{background:rgba(255,255,255,.28)}
+.rt-step:disabled{opacity:.35;cursor:default}
+.rt-track{position:relative;margin:0 4px}
 .rt-track input{width:100%;appearance:none;-webkit-appearance:none;height:40px;background:transparent;margin:0;position:relative;z-index:2;cursor:pointer}
 .rt-track input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.28) var(--p))}
 .rt-track input::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(90deg,#fff var(--p),rgba(255,255,255,.28) var(--p))}
@@ -4776,7 +4781,7 @@ function renderRetire() {
       </div></div>`;
     return;
   }
-  const MS = rtSpanM(c); if (rtPos === null || rtPos > MS) rtPos = MS;
+  const MS = rtSpanM(c); if (rtPos === null) rtPos = 0; else if (rtPos > MS) rtPos = MS;   // 預設停在「現在退」（2026/12 使用者要求）
   if (rtCalc) { renderRetireCalc(c); return; }
   if (rtRep) { renderRetireReport(c); return; }
   box.innerHTML = `<section class="rt-hero">
@@ -4784,8 +4789,10 @@ function renderRetire() {
       <div class="rt-lab">每月退休俸</div>
       <div class="rt-big" id="rtBig"></div>
       <div class="rt-sub" id="rtSub"></div>
-      <div class="rt-track"><input type="range" id="rtRange" min="0" max="${MS}" value="${rtPos}" aria-label="退伍日"><div class="rt-dots" id="rtDots"></div></div>
-      <div class="rt-yrs" id="rtYrs"></div>
+      <div class="rt-slide"><button type="button" class="rt-step" data-rt-step="-1" aria-label="提早一個月退伍">−</button>
+        <div class="rt-sl-mid"><div class="rt-track"><input type="range" id="rtRange" min="0" max="${MS}" value="${rtPos}" aria-label="退伍日"><div class="rt-dots" id="rtDots"></div></div>
+        <div class="rt-yrs" id="rtYrs"></div></div>
+        <button type="button" class="rt-step" data-rt-step="1" aria-label="延後一個月退伍">＋</button></div>
     </section>
     <div class="rt-blocks" id="rtBlocks"></div>
     <button type="button" class="rt-cta" id="rtGo"><span>這天的算式與基本資料</span><i class="ti ti-chevron-right"></i></button>
@@ -4796,7 +4803,9 @@ function renderRetire() {
 function rtUpdate() {
   const c = rtCfg(); if (!c || !$('#rtRange')) return;
   const MS = rtSpanM(c), k = Math.min(rtPos, MS), t = rtTAt(c, k), x = rtCalcAt(c, t), full = k >= MS, now = rtCalcAt(c, rtToday());
+  if (+$('#rtRange').value !== k) $('#rtRange').value = k;
   $('#rtRange').style.setProperty('--p', (k / MS * 100) + '%');
+  document.querySelectorAll('[data-rt-step]').forEach(b => { b.disabled = b.dataset.rtStep < 0 ? k <= 0 : k >= MS; });
   $('#rtDate').textContent = rtDs(t) + ' 退伍';
   $('#rtBig').innerHTML = x.monthly ? `${fmt(x.monthly)}<small>元</small>` : '<span style="font-size:.5em">未滿 20 年，不能領月退</span>';
   $('#rtSub').innerHTML = k === 0 ? `<span>今天退伍</span><span class="rt-pill">年資 ${(x.totM / 12).toFixed(1)} 年・俸率 ${(x.rate * 100).toFixed(0)}%</span>`
@@ -4925,6 +4934,8 @@ $('#retireView').addEventListener('change', e => {
   dataExtra.retire = n; save(); renderRetire();
 });
 $('#retireView').addEventListener('click', e => {
+  const st = e.target.closest('[data-rt-step]');
+  if (st) { const MS = rtSpanM(rtCfg()); rtPos = Math.max(0, Math.min(MS, rtPos + +st.dataset.rtStep)); $('#rtRange').value = rtPos; rtUpdate(); return; }
   const j = e.target.closest('[data-rt-j]'); if (j) { rtPos = j.dataset.rtJ === 'now' ? 0 : rtSpanM(rtCfg()); rtUpdate(); return; }
   if (e.target.closest('#rtGo')) { location.hash = 'retire-calc'; return; }
   if (e.target.closest('#rtRepGo')) { location.hash = 'retire-report'; window.scrollTo({top: 0}); return; }
