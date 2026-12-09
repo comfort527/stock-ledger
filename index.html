@@ -4729,14 +4729,16 @@ function rtCalcAt(c, endT) {
   const fifth = Math.floor(svc.months / 5);   // 最後 1/5 年資（畸零日不計，取整數月）
   const [ey, em] = rtYmd(endT); let sum = 0;
   for (let i = 1; i <= fifth; i++) sum += payAt(Date.UTC(ey, em - 1 - i, 15));
-  const avg = fifth ? sum / fifth : 0, finalPay = payAt(endT);
-  const monthly = Math.round(avg * 2 * rate), lump = Math.round(finalPay * 2 * lumpB);
+  // 國防部試算表（114.1.1 調薪後版）：均俸先四捨五入到元，月退休俸＝均俸 × 2 × 俸率，無條件進位到元
+  const avg = fifth ? Math.round(sum / fifth) : 0, finalPay = payAt(endT);
+  const monthly = Math.ceil(avg * 2 * rate - 1e-9), lump = Math.round(finalPay * 2 * lumpB);
   const ins = rtInsBase(svc), insAmt = Math.round(finalPay * ins);
-  // 第 26 條第 7 項：86/1/1～107/6/30 的年資每年加發 0.5 個基數一次退伍金，最多 10 個；畸零天數按天精算（使用者要求）
-  const s0 = Math.max(start, rtD('1997-01-01')), e0 = Math.min(endT, rtD('2018-06-30'));
-  let yrs = 0; while (rtAddY(s0, yrs + 1) <= e0 + RT_DAY) yrs++;
-  const days = e0 >= s0 ? Math.round((e0 - rtAddY(s0, yrs)) / RT_DAY) + 1 : 0;
-  const addB = Math.min(10, .5 * (yrs + days / 365)), addAmt = Math.round(finalPay * 2 * addB);
+  // 第 26 條第 7 項：86/1/1 起到 107/7/1 的年資每滿 1 年加發 0.5 個基數一次退伍金，最多 20 年 10 個基數。
+  // 依國防部試算表：DATEDIF(任官日, 107/7/1, "Y") 只算滿整年，畸零天數不計（2026/12 使用者提供官方試算表校對後改；原本按天精算）
+  const s0 = Math.max(start, rtD('1997-01-01')), e0 = Math.min(endT, rtD('2018-07-01'));
+  let yrs = 0; while (rtAddY(s0, yrs + 1) <= e0) yrs++;
+  const days = e0 > s0 ? Math.round((e0 - rtAddY(s0, yrs)) / RT_DAY) : 0;   // 不計的畸零天數（只顯示）
+  const addB = Math.min(10, .5 * Math.min(20, yrs)), addAmt = Math.round(finalPay * 2 * addB);
   return {svc, extra, rkName, totM, rate, lumpB, fifth, avg, finalPay, lv: lvAt(endT), monthly, lump, ins, insAmt, yrs, days, addB, addAmt, cash: insAmt + addAmt, be: monthly ? Math.ceil(lump / monthly) : 0};
 }
 // 滑桿：0＝今天，MS＝滿退日，一格一個月
@@ -4843,7 +4845,7 @@ function renderRetireReport(c) {
     sec('壹、結論', `<ol class="mb-0">
       ${li(`<b>月退休俸約 ${fmt(x.monthly)} 元</b>：最後 1/5 年資（${x.fifth} 個月）平均本俸 ${fmt(Math.round(x.avg))} × 2 × 俸率 ${(x.rate * 100).toFixed(0)}%。`)}
       ${li(`<b>軍人保險退伍給付約 ${fmt(x.insAmt)} 元</b>：${+x.ins.toFixed(3)} 個基數 × 退伍時本俸 ${fmt(x.finalPay)}。臺銀人壽官網試算可能有幾千元的差異（畸零月數算法不同），以核定為準。`)}
-      ${li(`<b>加發一次退伍金約 ${fmt(x.addAmt)} 元</b>：${x.yrs} 年 ${x.days} 天 × 0.5 ＝ ${x.addB.toFixed(3)} 個基數 × 本俸 2 倍（畸零天數按天精算）。`)}
+      ${li(`<b>加發一次退伍金約 ${fmt(x.addAmt)} 元</b>：滿 ${x.yrs} 年 × 0.5 ＝ ${+x.addB.toFixed(2)} 個基數 × 本俸 2 倍（畸零的 ${x.days} 天不計，依國防部試算表）。`)}
       ${li(`以上 2、3 合計，退伍時<b>一次拿到約 ${fmt(x.cash)} 元</b>，另外每月領月退。`)}
       ${li(`若改領一次退伍金約 ${fmt(x.lump)} 元；月退領 <b>${x.be} 個月（約 ${rtYm(x.be)}）</b>就超過一次領，所以選月退。`)}
       ${li(`<b>健保</b>：退伍後沒有工作，以榮民身分（第六類）投保，保費由退輔會全額補助；有工作就依工作單位投保。`)}
@@ -4866,9 +4868,9 @@ function renderRetireReport(c) {
       ${li(`<b>給付約 ${fmt(x.insAmt)} 元</b>。可到<a href="https://btlife.twfhclife.com.tw/miinsu/" target="_blank" rel="noopener">臺銀人壽軍保試算</a>核對。`)}
     </ul>`) +
     sec('肆、加發一次退伍金', `<ul class="mb-0">
-      ${li(`依服役條例第 26 條：擇領退休俸者，退撫新制（86/1/1）起到條例修正施行前（107/6/30）的年資，每 1 年加發 0.5 個基數，最多 10 個基數。`)}
-      ${li(`可算的期間：${rtDs(s0)}～2018/6/30 ＝ <b>${x.yrs} 年 ${x.days} 天</b>（${x.yrs} × 0.5 ＋ ${x.days}/365 × 0.5 ＝ ${x.addB.toFixed(3)} 個基數）。`)}
-      ${li(`<b>加發約 ${fmt(x.addAmt)} 元</b>（${x.addB.toFixed(3)} × 本俸 2 倍 ${fmt(x.finalPay * 2)}）。未滿一年的畸零天數官方怎麼算還不確定，這裡按天精算。`)}
+      ${li(`依服役條例第 26 條：擇領退休俸者，退撫新制（86/1/1）起到條例修正施行（107/7/1）的年資，每滿 1 年加發 0.5 個基數，最多 20 年 10 個基數。`)}
+      ${li(`可算的期間：${rtDs(s0)}～2018/7/1 ＝ <b>滿 ${x.yrs} 年</b>（另有 ${x.days} 天未滿一年）。國防部試算表只算滿整年，畸零天數不計 → ${x.yrs} × 0.5 ＝ ${+x.addB.toFixed(2)} 個基數。`)}
+      ${li(`<b>加發約 ${fmt(x.addAmt)} 元</b>（${+x.addB.toFixed(2)} × 本俸 2 倍 ${fmt(x.finalPay * 2)}）。`)}
     </ul>`) +
     sec('伍、身故後的遺屬給與', `<ul class="mb-0">
       ${li(`<b>遺屬不是軍公教人員</b>：可擇領遺屬年金，約月退的一半 <b>${fmt(half)} 元／月</b>；無職業的榮民遺眷家戶代表，健保費也可由退輔會補助。`)}
@@ -4916,7 +4918,7 @@ function renderRetireCalc(c) {
     step('平均本俸', `最後 1/5 年資 ${sv.months}÷5 ＝ ${x.fifth} 個月的平均`, fmt(x.avg)) +
     step('每月退休俸', `${fmt(x.avg)} × 2 × ${(x.rate * 100).toFixed(1)}%`, fmt(x.monthly), 1) +
     step('軍保', `${+x.ins.toFixed(3)} 個基數 × ${fmt(x.finalPay)}`, fmt(x.insAmt)) +
-    step('加發退伍金', `86/1/1～107/6/30：${x.yrs} 年 ${x.days} 天 × 0.5 ＝ ${x.addB.toFixed(4)} 個基數 × ${fmt(x.finalPay * 2)}`, fmt(x.addAmt)) +
+    step('加發退伍金', `86/1/1～107/7/1 滿 ${x.yrs} 年（畸零 ${x.days} 天不計）× 0.5 ＝ ${+x.addB.toFixed(2)} 個基數 × ${fmt(x.finalPay * 2)}`, fmt(x.addAmt)) +
     step('一次拿到', '軍保＋加發退伍金', fmt(x.cash), 1) +
     step('一次退伍金', `若改領：${+x.lumpB.toFixed(3)} 個基數 × ${fmt(x.finalPay * 2)}`, fmt(x.lump)) +
     step('追平', x.monthly ? `${fmt(x.lump)} ÷ ${fmt(x.monthly)}` : '不能領月退', x.be ? x.be + ' 個月' : '—', 1) +
