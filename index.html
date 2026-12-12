@@ -1085,7 +1085,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
                     <div class="row g-3">
                       <div class="col-6 col-md-4"><label class="form-label" for="txDate">日期</label><input type="date" class="form-control" id="txDate" name="date" required></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txSym">代號</label><input class="form-control" id="txSym" name="symbol" required value="00878"></div>
-                      <div class="col-6 col-md-4"><label class="form-label" for="txShares">數量</label><div class="input-group"><input type="number" class="form-control" id="txShares" name="shares" min="1" step="1" required><select class="form-select flex-grow-0" id="txUnit" name="unit" aria-label="數量單位" style="width:4.6rem"><option value="1">股</option><option value="1000">張</option></select></div></div>
+                      <div class="col-6 col-md-4"><label class="form-label" for="txShares">數量</label><div class="input-group"><input type="number" class="form-control" id="txShares" name="shares" min="1" step="1" required><select class="form-select flex-grow-0" id="txUnit" name="unit" aria-label="數量單位" style="width:4.4rem;padding-left:.6rem;padding-right:1.7rem;background-position:right .45rem center"><option value="1">股</option><option value="1000">張</option></select></div></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txPrice">單價</label><input type="number" class="form-control" id="txPrice" name="price" min="0" step="0.01" required></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txSide">買賣</label><select class="form-select" id="txSide" name="side"><option value="buy">買進</option><option value="sell">賣出</option></select></div>
                       <div class="col-6 col-md-4"><label class="form-label" for="txFee">手續費 <span class="form-label-description">空白＝自動</span></label><input type="number" class="form-control" id="txFee" name="fee" min="0" step="1" placeholder="自動"></div>
@@ -3059,7 +3059,7 @@ function getChart(id) {
     el.innerHTML = ''; const ch = charts[id] = echarts.init(el, 'iansui');
     // 讀螢幕的人：圖表只念卡片標題，不念出金額（2026/12 新手測試：隱私模式下金額會被念出來）
     const so = ch.setOption.bind(ch);
-    ch.setOption = (o, ...a) => { if (o && !o.aria) { const t = el.closest('.card')?.querySelector('.card-title')?.textContent.trim() || ''; o.aria = {enabled: true, label: {description: `${t}圖表。數字請看圖表旁邊的文字，或點圖表看提示框。`}}; } return so(o, ...a); };
+    ch.setOption = (o, ...a) => { if (o && !o.aria) { const t = el.closest('.card')?.querySelector('.card-title')?.textContent.replace(/\?/g, '').trim() || ''; o.aria = {enabled: true, label: {description: `${t}圖表。數字請看圖表旁邊的文字，或點圖表看提示框。`}}; } return so(o, ...a); };
     // ECharts 一 resize 就把正在播的動畫直接跳到結尾：大小沒變就不 resize；長條圖進場動畫播放中真的變了大小，調整後重播
     const rz = ch.resize.bind(ch); ch.__w = el.clientWidth; ch.__h = el.clientHeight;
     ch.resize = o => {
