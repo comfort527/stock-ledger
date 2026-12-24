@@ -949,6 +949,10 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
 
     <div class="page-body">
       <div class="container-xl">
+        <div class="alert alert-danger d-none align-items-center gap-2 mb-3" id="syncAlert" role="alert">
+          <i class="ti ti-cloud-x fs-2"></i><div class="flex-fill" id="syncAlertMsg"></div>
+          <button type="button" class="btn btn-danger btn-sm text-nowrap" id="syncAlertBtn">現在處理</button>
+        </div>
         <div class="row row-deck row-cards" data-view="overview" id="overviewBody">
 
           <div class="col-12 d-none" id="emptyHint">
@@ -1325,6 +1329,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
                   </div>
                   <div class="small mb-1" id="syncStatus"></div>
                   <div class="small text-secondary mb-1" id="syncInfo"></div>
+                  <div class="small text-secondary mb-1 d-none" id="syncFp"></div>
                   <div class="alert alert-info py-2 small mb-2 d-none" id="syncPassBox"></div>
                   <div class="text-secondary small mb-4">同步密碼請自己記好：忘記的話雲端的資料就解不開（這台裝置裡的資料不受影響，可以用新密碼重新開啟同步）。</div>
 
@@ -1385,7 +1390,7 @@ header .navbar-nav .btn-icon .ti::before{width:1.35em;height:1.35em}#syncBadge .
     <div class="card-body">
       <div class="d-flex gap-2 align-items-start">
         <i class="ti ti-alert-circle text-warning" style="font-size:1.5rem"></i>
-        <div id="cmMsg" class="flex-fill pt-1"></div>
+        <div id="cmMsg" class="flex-fill pt-1" style="white-space:pre-line"></div>
       </div>
     </div>
     <div class="card-footer d-flex justify-content-end gap-2">
@@ -1899,7 +1904,7 @@ function save() {
   if (lsSet(KEY, JSON.stringify({...dataExtra, version: 3, ...savedVers(), txs, divs, loans, repays, pools, savings, creditPaid}))) {
     // 存檔後通知同步／Telegram／秘書；load() 開頁時就可能存檔，那時後面的設定變數還沒宣告（memCfg 等），
     // 個別包起來，免得丟出錯誤讓 load() 誤以為資料壞了、改用內建資料
-    try { if (syncUserReady && !syncSt.applying) syncSt.userSaved = true; } catch (e) {}   // 開頁時 load() 自動修正的存檔不算
+    try { if (syncUserReady && !syncSt.applying) { syncSt.userSaved = true; if (syncMeta && !syncSt.auto && !syncMeta.edited) { syncMeta.edited = true; syncSaveMeta(); } } } catch (e) {}   // 開頁時 load() 自動修正的存檔不算
     try { if (typeof syncSchedule === 'function') syncSchedule(); } catch (e) {}
     try { if (typeof tgPushSoon === 'function') tgPushSoon(); } catch (e) {}
     try { if (typeof memSoon === 'function') memSoon(); } catch (e) { window.memPendingAtLoad = true; }   // 秘書還沒準備好：初始化後再傳
@@ -6310,12 +6315,24 @@ function syncErrText(r) {
 // 把雲端那份資料套用到這台
 // 備份點：套用雲端資料或覆蓋雲端前，先把會被蓋掉的那份存起來（最多留 3 份）
 const SNAP_KEY = 'stockLedger.snapshots';
+function lsRoom(n) {   // 瀏覽器還放得下 n 個字嗎
+  const k = 'stockLedger.probe'; const ok = lsSet(k, 'x'.repeat(n)); try { localStorage.removeItem(k); } catch (e) {} return ok;
+}
+// 把資料寫進這台；空間不夠就先丟掉舊的備份點再試。還是寫不進去就回報失敗（不能假裝成功）
+function lsSetData(text) {
+  if (lsSet(KEY, text)) return true;
+  let list = snapshots();
+  while (list.length) { list.pop(); if (list.length) lsSet(SNAP_KEY, JSON.stringify(list)); else { try { localStorage.removeItem(SNAP_KEY); } catch (e) {} } if (lsSet(KEY, text)) { renderSnapshots(); return true; } }
+  return false;
+}
 function snapshots() { try { return JSON.parse(lsGet(SNAP_KEY) || '[]'); } catch (e) { return []; } }
 function snapshot(reason, text) {
   if (!text) return;
   let list = snapshots().filter(x => x.text !== text);
   list.unshift({at: Date.now(), reason, text}); list = list.slice(0, 3);
   while (list.length && !lsSet(SNAP_KEY, JSON.stringify(list))) list.pop();   // 空間不夠就少留幾份
+  // 備份點不能把瀏覽器的空間塞滿（iPhone 的空間比較小）：要留得下「再一份資料」的空間，不然之後雲端資料會存不進這台
+  while (list.length && !lsRoom(text.length + 50000)) { list.pop(); if (list.length) lsSet(SNAP_KEY, JSON.stringify(list)); else { try { localStorage.removeItem(SNAP_KEY); } catch (e) {} } }
   renderSnapshots();
 }
 function renderSnapshots() {
@@ -6334,9 +6351,10 @@ function applyCloudText(text, rec) {
   syncSt.applying = true;
   try {
     JSON.parse(text);   // 確認是完整的資料
-    lsSet(KEY, use); load();
+    if (!lsSetData(use)) throw new Error('這台瀏覽器的儲存空間不夠，雲端的資料存不進來（這台還是舊資料，不會蓋掉雲端）');
+    load();
     if (typeof memAfterPull === 'function') memAfterPull();
-    syncMeta.lastAt = rec.updatedAt; syncMeta.lastHash = strHash(text); syncSaveMeta();
+    syncMeta.lastAt = rec.updatedAt; syncMeta.lastHash = strHash(text); delete syncMeta.edited; delete syncMeta.pushing; syncSaveMeta();
     renderAll(); if (view === 'pledge') renderPledge(); else if (view === 'credit') renderCredit(); else if (view === 'savings') renderSavings(); else if (view === 'retire') renderRetire();
     renderSavTab();
   } finally { syncSt.applying = false; }
@@ -6363,72 +6381,112 @@ $('#syncPull').addEventListener('click', async () => {
   if (!await askConfirm('要改用雲端的資料嗎？這台目前的資料會先存一個備份點。', '從雲端載入')) return;
   syncSt.busy = true; renderSyncStatus();
   try {
-    if (!syncSt.cryptoKey) { const k = await syncKeys(syncMeta.pass); syncSt.id = k.id; syncSt.cryptoKey = k.key; }
+    await syncEnsureKeys();
     const r = await syncFetch('GET'); if (r.status !== 200) throw new Error(syncErrText(r));
-    const text = await openData(r.j); syncSt.cloudInfo = cloudInfo(text, r.j); syncSt.err = '';
+    const text = await openData(r.j); syncSt.cloudInfo = cloudInfo(text, r.j); syncSt.err = ''; syncSt.conflict = false;
     applyCloudText(text, r.j); toast(`已從雲端載入：${txs.length} 筆買賣、${savings.recs.length} 筆存款`);
   } catch (e) { syncSt.err = e.message || '載入失敗'; toast(syncSt.err, 'danger'); }
   finally { syncSt.busy = false; renderSyncStatus(); }
 });
 async function syncPush(force = false) {
-  const text = localText(), sealed = await sealData(text);
+  const text = localText(), sealed = await sealData(text), h = strHash(text);
+  // 先記下「正在上傳哪一份」：手機常在上傳到一半被切到背景，雲端其實收到了、這台卻沒收到回覆。
+  // 下次看到雲端那份就是這一份，就知道是自己傳的，不會誤以為別台改過而跳出「兩邊都有修改」
+  syncMeta.pushing = [h, ...(Array.isArray(syncMeta.pushing) ? syncMeta.pushing : []).filter(x => x !== h)].slice(0, 4); syncSaveMeta();   // 留最近幾份：沒收到回覆後又改了一筆也認得出來
   const r = await syncFetch('PUT', {...sealed, base: syncMeta.lastAt ?? null, force, device: deviceName()});
   if (r.status === 409) return 'conflict';
   if (r.status !== 200) throw new Error(syncErrText(r));
-  syncMeta.lastAt = r.j.updatedAt; syncMeta.lastHash = strHash(text); syncSaveMeta();
+  syncMeta.lastAt = r.j.updatedAt; syncMeta.lastHash = h; delete syncMeta.pushing;
+  if (strHash(localText()) === h) delete syncMeta.edited;
+  syncSaveMeta();
   if (syncSt.userSaved && !syncDirty()) { syncSt.userSaved = false; syncToast(true); }
   return 'ok';
 }
-// 主流程：先看雲端有沒有別台裝置的新資料，再把這台的修改傳上去
-async function syncRun({startupClean = null, interactive = false} = {}) {
+// 同步代碼：由同步密碼算出來的 6 個字（看不出密碼），讓使用者比對兩台是不是同一組密碼
+async function syncEnsureKeys() {
+  if (!syncSt.cryptoKey) { const k = await syncKeys(syncMeta.pass); syncSt.id = k.id; syncSt.cryptoKey = k.key; }
+  const fp = strHash('stock-ledger-fp:' + syncSt.id).slice(0, 6).toUpperCase();
+  if (syncMeta.fp !== fp) { syncMeta.fp = fp; syncSaveMeta(); }
+}
+const sideInfo = c => `${(c.txs || []).length} 筆買賣、${(c.divs || []).length} 筆配息、${(c.loans || []).length} 筆借款、${(c.savings && c.savings.recs || []).length} 筆存款`;
+const localSide = () => sideInfo({txs, divs, loans, savings});
+// 主流程：這台有修改就先傳上去；雲端被別台改過（或這台沒修改）就下載雲端那份
+async function syncRun({interactive = false} = {}) {
   if (!syncMeta || !priceApi) return;
   // 正在同步時又有人要同步（剛存檔、按「立即同步」、切回這個分頁）：記下來，這一輪結束後馬上再跑一次。
   // 以前直接略過，連續存好幾筆時後面的修改可能一直沒傳上雲端，要等 5 分鐘後或下次打開才傳
   if (syncSt.busy) { syncSt.again = true; if (interactive) { syncSt.againLoud = true; toast('正在同步，完成後會再檢查一次'); } return; }
-  syncSt.busy = true; syncSt.err = ''; syncSt.conflict = false; renderSyncStatus();
+  syncSt.busy = true; syncSt.err = ''; syncSt.conflict = false; syncSt.wait = false; renderSyncStatus();
   try {
-    if (!syncSt.cryptoKey) { const k = await syncKeys(syncMeta.pass); syncSt.id = k.id; syncSt.cryptoKey = k.key; }
-    for (let round = 0; round < 3; round++) {
+    await syncEnsureKeys();
+    const sameInfo = at => `和這台同步的那份，${new Date(at).toLocaleString('zh-TW', {hour12: false})}更新`;
+    let done = false;
+    for (let round = 0; round < 3 && !done; round++) {
+      // 這台有修改：直接上傳（雲端沒被別台改過就成功，不用先下載一次；手機切到背景前比較來得及傳完）
+      let pushed = '';
+      if (syncMeta.lastAt != null && syncDirty()) { pushed = await syncPush(); if (pushed === 'ok') { syncSt.cloudInfo = sameInfo(syncMeta.lastAt); done = true; break; } }
       const r = await syncFetch('GET');
-      if (r.status === 404 && r.j && r.j.error === 'not found') { if ((await syncPush(true)) === 'ok') break; continue; }
+      if (r.status === 404 && r.j && r.j.error === 'not found') { if ((await syncPush(true)) === 'ok') done = true; continue; }
       if (r.status !== 200) throw new Error(syncErrText(r));
       const rec = r.j;
       if (rec.updatedAt === syncMeta.lastAt) {   // 雲端沒變
-        syncSt.cloudInfo = `和這台同步的那份，${new Date(rec.updatedAt).toLocaleString('zh-TW', {hour12: false})}${rec.device ? ` ${rec.device}` : ''}更新`;
-        if (syncDirty() && (await syncPush()) === 'conflict') continue;
-        break;
+        syncSt.cloudInfo = sameInfo(rec.updatedAt) + (rec.device ? `（${rec.device}）` : '');
+        if (!syncDirty()) { done = true; break; }
+        // 上傳時雲端說「別台改過」、下載卻還是舊的那份：雲端各地的資料還沒更新完（最多約 1 分鐘），等一下再試
+        if (pushed === 'conflict') break;
+        if ((await syncPush()) === 'ok') done = true;
+        continue;
       }
-      // 雲端有別台裝置更新過
+      // 雲端那份和這台上次同步的不一樣
       const text = await openData(rec);
       syncSt.cloudInfo = cloudInfo(text, rec);
-      const clean = startupClean ?? !syncDirty();
-      if (clean || strHash(text) === strHash(localText())) { applyCloudText(text, rec); if (!interactive) toast('已從雲端更新資料'); break; }
+      const th = strHash(text);
+      if (Array.isArray(syncMeta.pushing) && syncMeta.pushing.includes(th)) {   // 其實是這台上次傳的（當時沒收到回覆）
+        syncMeta.lastAt = rec.updatedAt; syncMeta.lastHash = th; delete syncMeta.pushing; if (!syncDirty()) delete syncMeta.edited; syncSaveMeta();
+        continue;
+      }
+      // 這台沒有「你自己改過、還沒上傳」的東西（網頁自動補的不算）→ 直接改用雲端那份
+      const clean = !syncDirty() || !syncMeta.edited;
+      if (clean || th === strHash(localText())) { applyCloudText(text, rec); if (!interactive) toast('已從雲端更新資料'); done = true; break; }
       // 這台沒有存款、雲端有：兩邊都有修改時，先把雲端的存款收進來（其他資料照原本的規則問你）
       try { const c = JSON.parse(text); if (!savings.recs.length && c.savings && c.savings.recs && c.savings.recs.length) { savings = savingsOf(c); save(); if (view === 'savings') renderSavings(); renderSavTab(); } } catch (e) {}
       // 退休規劃同理：這台還沒填、雲端有填，先收進來
       try { const c = JSON.parse(text); if (!dataExtra.retire && c.retire) { dataExtra.retire = c.retire; save(); if (view === 'retire') renderRetire(); } } catch (e) {}
+      done = true;
       const when = new Date(rec.updatedAt).toLocaleString('zh-TW', {hour12: false});
-      const useCloud = await askConfirm(`雲端有${rec.device ? `「${rec.device}」` : '別台裝置'}在 ${when} 更新的資料，這台裝置也有還沒同步的修改。要改用雲端的資料嗎？（這台的資料會先存一個備份點，之後可以在「設定」還原）`, '用雲端的資料');
+      let cs = ''; try { cs = sideInfo(JSON.parse(text)); } catch (e) {}
+      // 背景同步不突然跳視窗（容易按錯）：頁面最上面顯示紅色提示，按「現在處理」再選
+      if (!interactive) { syncSt.err = '這台和雲端都有修改，還沒同步'; syncSt.conflict = true; break; }
+      const useCloud = await askConfirm(`這台和雲端都有修改，只能留一份：\n・雲端：${cs}（${rec.device ? `${rec.device} ` : ''}${when} 更新）\n・這台：${localSide()}（有還沒上傳的修改）\n\n要改用雲端的資料嗎？（這台的資料會先存一個備份點，之後可以在「設定」還原）`, '用雲端的資料');
       if (useCloud) { applyCloudText(text, rec); break; }
-      if (await askConfirm('改用這台裝置的資料覆蓋雲端？其他裝置下次打開也會變成這台的資料（雲端那份會先在這台存一個備份點）。', '覆蓋雲端')) {
+      if (await askConfirm(`改用這台的資料覆蓋雲端？\n・這台：${localSide()}\n・雲端：${cs}\n\n其他裝置下次打開也會變成這台的資料（雲端那份會先在這台存一個備份點）。`, '覆蓋雲端')) {
         snapshot('覆蓋雲端前，雲端的資料', text); await syncPush(true); break;
       }
-      syncSt.err = '兩邊資料不一樣，還沒同步。按「立即同步」再選一次'; syncSt.conflict = true;
-      break;
+      syncSt.err = '這台和雲端都有修改，還沒同步'; syncSt.conflict = true;
     }
+    if (!done) { syncSt.err = '雲端剛被別台更新，資料還在傳送中，等一下會自動再試'; syncSt.wait = true; }
     syncSt.at = Date.now();
-    if (interactive) toast('同步完成');
+    if (interactive && !syncSt.err) toast('同步完成');
   } catch (e) {
     syncSt.err = e.message || '同步失敗';
     if (interactive) toast(syncSt.err, 'danger');
     else if (syncSt.userSaved) { syncSt.userSaved = false; syncToast(false, syncSt.err); }   // 背景上傳失敗也要讓使用者知道
   } finally {
     syncSt.busy = false; renderSyncStatus();
-    // 同步途中又有新的要求，或這一輪傳完之後又改了資料：再跑一次（出錯或有衝突待選時不自動重跑，免得一直重試）
+    clearTimeout(syncSt.retry);
+    // 同步途中又有新的要求，或這一輪傳完之後又改了資料：再跑一次（有衝突待選時不自動重跑，免得一直重試）
     if (syncSt.again) { const loud = syncSt.againLoud; syncSt.again = syncSt.againLoud = false; setTimeout(() => syncRun({interactive: !!loud}), 200); }
     else if (!syncSt.err && syncDirty()) syncSchedule(800);
-    else if (syncSt.err && !syncSt.conflict && syncDirty()) { clearTimeout(syncSt.retry); syncSt.retry = setTimeout(() => syncRun(), 60000); }   // 上傳失敗：1 分鐘後再試，不用等 5 分鐘
+    else if (syncSt.err && !syncSt.conflict) syncSt.retry = setTimeout(() => syncRun(), syncSt.wait ? 30000 : 60000);   // 失敗：稍後自動再試，不用等下一輪
   }
+}
+// 檢查雲端有沒有新資料。雲端（Cloudflare KV）各地的資料最多會慢 1 分鐘才更新，剛打開／切回來時多檢查兩次，
+// 不然別台剛存的資料這次看不到，就要等到下一輪才會出現
+function syncCheck() {
+  if (!syncMeta) return;
+  syncRun();
+  (syncSt.re || []).forEach(clearTimeout);
+  syncSt.re = [25000, 70000].map(ms => setTimeout(() => { if (document.visibilityState === 'visible') syncRun(); }, ms));
 }
 function syncSchedule(ms = 1500) {
   if (!syncMeta || syncSt.applying) return;
@@ -6456,7 +6514,18 @@ function renderSyncStatus() {
     : '資料只存在這個瀏覽器。要在手機、電腦都看到同一份資料，<a href="#" id="footSync">開啟雲端同步</a>。';
   const fs = $('#footSync'); if (fs) fs.onclick = e => { e.preventDefault(); location.hash = 'settings'; };
   $('#syncBadge').title = $('#syncStatus').textContent || '雲端同步';
+  const fp = on && syncMeta.fp;
+  $('#syncFp').classList.toggle('d-none', !fp);
+  if (fp) $('#syncFp').innerHTML = `同步代碼：<b class="text-body">${esc(fp)}</b>　手機和電腦這裡的代碼要一樣；不一樣代表兩台的同步密碼不同，資料不會互通。`;
+  // 需要你處理的狀況（兩邊都有修改、這台存不下）：每一頁最上面都顯示，不會只躲在設定頁
+  const alertOn = on && !syncSt.busy && (syncSt.conflict || /儲存空間不夠/.test(syncSt.err));
+  $('#syncAlert').classList.toggle('d-none', !alertOn); $('#syncAlert').classList.toggle('d-flex', alertOn);
+  if (alertOn) {
+    $('#syncAlertMsg').textContent = syncSt.conflict ? '雲端同步：這台和雲端都有修改，這台現在看到的不是最新資料。請選擇要留哪一份。' : `雲端同步：${syncSt.err}`;
+    $('#syncAlertBtn').classList.toggle('d-none', !syncSt.conflict);
+  }
 }
+$('#syncAlertBtn').addEventListener('click', () => syncRun({interactive: true}));
 $('#syncForm').addEventListener('submit', async e => {
   e.preventDefault();
   const pass = $('#syncPass').value;
@@ -6465,10 +6534,11 @@ $('#syncForm').addEventListener('submit', async e => {
   $('#syncStatus').innerHTML = '<span class="text-secondary">連線中…</span>';
   try {
     const k = await syncKeys(pass); syncSt.id = k.id; syncSt.cryptoKey = k.key;
+    const fp = strHash('stock-ledger-fp:' + k.id).slice(0, 6).toUpperCase();
     const r = await syncFetch('GET');
     if (r.status === 404 && r.j && r.j.error === 'not found') {
       // 雲端找不到這組密碼的資料：如果別台已經開過同步，多半是密碼打錯了，先確認再建立新的一份
-      if (!await askConfirm('雲端還沒有這組同步密碼的資料。如果你在別台裝置已經開過同步，代表密碼可能打錯了（大小寫、空白也算），請按取消再確認一次。確定要用這台的資料建立新的一份嗎？', '建立新的一份')) {
+      if (!await askConfirm(`雲端還沒有這組同步密碼的資料（同步代碼 ${fp}）。\n\n如果你在別台裝置已經開過同步，代表密碼打得不一樣（大小寫、空白也算）：請按取消，到那台的「設定」看同步代碼和「顯示同步密碼」，再輸入一次。\n\n確定要用這台的資料建立新的一份嗎？`, '建立新的一份')) {
         syncSt.cryptoKey = null; renderSyncStatus(); return;
       }
       syncMeta = {pass, lastAt: null, lastHash: ''};
@@ -6477,14 +6547,15 @@ $('#syncForm').addEventListener('submit', async e => {
     } else if (r.status === 200) {
       const text = await openData(r.j);
       syncMeta = {pass, lastAt: null, lastHash: ''};
-      const c = JSON.parse(text), n = `${(c.txs || []).length} 筆買賣、${(c.divs || []).length} 筆配息、${(c.loans || []).length} 筆借款`;
-      if (strHash(text) === strHash(localText()) || await askConfirm(`雲端已經有資料（${n}，${new Date(r.j.updatedAt).toLocaleString('zh-TW', {hour12: false})} 更新）。要用雲端的資料取代這台裝置的資料嗎？`, '用雲端的資料')) {
+      const c = JSON.parse(text), n = sideInfo(c), when = `${r.j.device ? `${r.j.device} ` : ''}${new Date(r.j.updatedAt).toLocaleString('zh-TW', {hour12: false})} 更新`;
+      if (strHash(text) === strHash(localText()) || await askConfirm(`雲端已經有資料：\n・雲端：${n}（${when}）\n・這台：${localSide()}\n\n一般請選「用雲端的資料」：這台會換成雲端那份（這台原本的資料會先存一個備份點）。`, '用雲端的資料')) {
         applyCloudText(text, r.j); toast('已開啟雲端同步，資料已從雲端載入');
-      } else if (await askConfirm('改用這台裝置的資料覆蓋雲端？其他裝置下次打開也會變成這台的資料。', '覆蓋雲端')) {
+      } else if (await askConfirm(`要反過來，用這台的資料覆蓋雲端嗎？\n・這台：${localSide()}\n・雲端：${n}（${when}）\n\n雲端那份會被換掉，其他裝置下次打開也會變成這台的資料。不確定的話請按取消。`, '覆蓋雲端')) {
         snapshot('覆蓋雲端前，雲端的資料', text); await syncPush(true); toast('已開啟雲端同步，雲端已改成這台的資料');
       } else { syncMeta = null; syncSt.cryptoKey = null; renderSyncStatus(); return; }
     } else throw new Error(syncErrText(r));
-    $('#syncPass').value = ''; syncSt.at = Date.now(); syncSt.err = ''; syncSaveMeta(); renderSyncStatus();
+    syncMeta.fp = fp;
+    $('#syncPass').value = ''; syncSt.at = Date.now(); syncSt.err = ''; syncSt.conflict = false; syncSaveMeta(); renderSyncStatus();
   } catch (err) {
     syncMeta = null; syncSt.cryptoKey = null;
     $('#syncStatus').innerHTML = `<span class="text-danger">✕ ${esc(err.name === 'OperationError' ? '雲端資料解不開，同步密碼可能不對' : err.message || '開啟失敗')}</span>`;
@@ -6503,7 +6574,7 @@ $('#snapList').addEventListener('click', async e => {
 $('#syncBadge').addEventListener('click', () => { location.hash = 'settings'; });
 $('#syncOff').addEventListener('click', async () => {
   if (!await askConfirm('關閉後這台裝置不再同步（資料還是留在這台，雲端那份也不會刪除）。確定？', '關閉同步')) return;
-  syncMeta = null; syncSt.cryptoKey = null; syncSt.err = ''; syncSaveMeta(); renderSyncStatus(); toast('已關閉雲端同步');
+  syncMeta = null; syncSt.cryptoKey = null; syncSt.err = ''; syncSt.conflict = false; syncSaveMeta(); renderSyncStatus(); toast('已關閉雲端同步');
 });
 // ===== Telegram 通知：把持有中的 ETF 代號交給股價服務（只有代號），由它盤中每 5 分鐘檢查、成立就傳訊息 =====
 // 用同步密碼算出的雜湊辨認是你（同一組同步密碼的手機、電腦都能設定），股價服務只存這個雜湊的雜湊
@@ -6599,12 +6670,14 @@ $('#privBtn').addEventListener('click', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible') syncRun();
+  if (document.visibilityState === 'visible') syncCheck();
   else if (syncDirty()) syncRun();   // 要切走或關掉分頁時，還有沒傳上去的修改就趕快傳
 });
-setInterval(() => { if (document.visibilityState === 'visible') syncRun(); }, 5 * 60 * 1000);
+setInterval(() => { if (document.visibilityState === 'visible') syncRun(); }, 2 * 60 * 1000);
+addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });   // 手機從「上一頁」回來、主畫面 App 被喚醒
+addEventListener('online', () => syncCheck());                          // 網路恢復
 // 網頁開著跨過預定繳息的日期：補扣借款與目前利息
-setInterval(() => { if (applyDueRepays()) { save(); renderRemind(); if (view === 'pledge') renderPledge(); } }, 60 * 1000);
+setInterval(() => { if (applyDueRepays()) { syncSt.auto = true; try { save(); } finally { syncSt.auto = false; } renderRemind(); if (view === 'pledge') renderPledge(); } }, 60 * 1000);
 
 // ===== 啟動 =====
 const startupHashClean = !syncMeta || strHash(lsGet(KEY) || '') === syncMeta.lastHash;   // 載入前這台有沒有未同步的修改
@@ -6622,7 +6695,8 @@ $('#themeBtn').innerHTML = `<i class="ti ti-${document.documentElement.getAttrib
 rtApplyLink();
 showView(location.hash.slice(1));   // showView 會畫投資總覽（不用先 renderAll 再畫一次）
 renderSyncStatus();
-if (syncMeta) syncRun({startupClean: startupHashClean});
+if (syncMeta && !startupHashClean && !syncMeta.edited) { syncMeta.edited = true; syncSaveMeta(); }   // 上次關掉前有還沒上傳的修改
+if (syncMeta) syncCheck();
 syncUserReady = true;
 $('#priceApiInput').value = priceApi;
 startQuotes();

@@ -38,6 +38,16 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
   `{version:3, txSeedVer, fundSeedVer, stockTradesVer, divSeedVer, loanSeedVer, repaySeedVer, poolSeedVer, txs, divs, loans, repays, pools, savings, creditPaid}`
 - 其他鍵：`stockLedger.sideMini`（電腦版左側功能欄收合，預設收合）、`stockLedger.privacy`（隱私模式 1／0）、`stockLedger.stockSort`（個股列表排序）、`stockLedger.notify`（Telegram 通知已開啟、上次交給 Worker 的代號清單）、`stockLedger.theme`、`.collapsed`、`.price`（最後抓到的股價）、`.priceApi`、`.kline`（K 線快取）、`.assetsHistory`（獲利淨值圖的精簡收盤價快取）、`.sync`（雲端同步設定）、`.snapshots`（同步前的備份點）。
 - **雲端同步**：資料在瀏覽器用同步密碼加密（PBKDF2 → AES-GCM，先 gzip），存到 Worker 的 KV（`/sync/<id>`，id＝密碼的雜湊）。衝突時要使用者確認兩次才覆蓋；套用別份資料前會自動留備份點。`save()` 會原樣保留這版不認得的欄位（`dataExtra`），避免舊版網頁把新功能的資料洗掉；`applyCloudText()` 遇到雲端完全沒有 `savings` 欄位、這台卻有存款時，保留這台的存款並傳回雲端；存款頁空白時可從備份點只取回存款（`savSnaps()`）。設定頁同步區顯示這台與雲端的筆數（`#syncInfo`），有「從雲端重新載入」（`#syncPull`，先留備份點再套用雲端）；「顯示同步密碼」（`#syncShowPass`，顯示這台存的密碼與字數、空白、大小寫提示，30 秒自動藏起來）；開同步時雲端找不到這組密碼會先提醒可能打錯；兩邊都有修改的衝突時，這台沒有存款而雲端有，會先收進雲端的存款。同步正在跑時又有要求（存檔、按「立即同步」、切回分頁）會記在 `syncSt.again`，這一輪結束馬上再跑；一輪結束仍有沒傳的修改（`syncDirty()`）且沒出錯就 0.8 秒後再傳；分頁切走或關掉（`visibilitychange` 變 hidden）時有沒傳的修改也會立刻同步。（2026/11 修：以前同步中又存檔會被略過，上傳慢時那筆修改要等 5 分鐘或下次打開才傳，別台按同步拿不到。）Cloudflare KV 跨地點讀取可能有約 1 分鐘延遲。頁首雲朵 `#syncBadge.sync-pending` 黃點＝這台有修改還沒上傳；使用者自己存檔（`syncUserReady` 之後、非套用雲端時，`syncSt.userSaved`）上傳成功跳「已上傳雲端 ✓」（`syncToast()`，畫面已有成功提示就接在後面、不蓋紅色錯誤），背景上傳失敗跳黃色提示並 1 分鐘後重試（`syncSt.retry`，衝突待選時不重試）。
+  - **2026/12 修「手機和電腦資料不一樣、有一邊不是最新」**（`syncRun()` 改寫，Worker 不用改）：
+    - **先上傳再下載**：這台有修改（`syncDirty()`）且同步過（`lastAt` 有值）就直接 PUT；回 409 才 GET。手機切到背景前比較來得及傳完。
+    - **上傳回覆遺失**：`syncPush()` 上傳前把那份的指紋記進 `syncMeta.pushing`（陣列，最多 4 份）；之後看到雲端那份的指紋在裡面，就知道是這台自己傳的，直接認領（更新 `lastAt`／`lastHash`），不當成衝突。
+    - **網頁自動補的不算「你改過」**：`syncMeta.edited`＝使用者自己存檔過、還沒上傳（`save()` 在 `syncUserReady` 之後、非 `syncSt.applying`、非 `syncSt.auto` 時設；上傳成功或套用雲端後清掉；開頁時儲存內容和 `lastHash` 不同也設）。每分鐘自動補扣到期利息的存檔包在 `syncSt.auto` 裡。雲端有別台的新資料時，`!syncDirty() || !syncMeta.edited` 就直接套用雲端，不問。（以前分頁開著跨過繳息日，這台會被當成「有修改」而跳衝突視窗。）
+    - **真的兩邊都有修改**：背景同步不再突然跳視窗，改在**每一頁最上面**顯示紅色橫幅 `#syncAlert`（「現在處理」`#syncAlertBtn` → `syncRun({interactive:true})`），視窗並列兩邊筆數（`sideInfo()`／`localSide()`）。按「立即同步」才直接跳視窗。
+    - **存不進這台就不能假裝成功**：`applyCloudText()` 用 `lsSetData()` 寫入，空間不夠先丟備份點再試，還是失敗就丟錯誤、**不更新 `lastAt`／`lastHash`**（以前照樣前進，這台會拿舊資料蓋掉雲端）。`snapshot()` 存完用 `lsRoom()` 確認還留得下一份資料的空間，不夠就少留幾份（iPhone 的 localStorage 比較小）。
+    - **雲端延遲**（KV 各地最多慢約 1 分鐘，讀和「有沒有被別台改過」的檢查都可能是舊的）：開頁、切回分頁、`pageshow`（persisted）、`online` 走 `syncCheck()`＝立刻同步＋25 秒、70 秒後各再檢查一次；固定檢查由 5 分鐘改 2 分鐘。上傳回 409 但下載還是舊的那份時顯示「資料還在傳送中」，30 秒後自動再試（`syncSt.wait`）；其他錯誤 60 秒後再試。
+    - **同步代碼** `#syncFp`（`syncMeta.fp`，同步 id 再雜湊後取 6 碼，看不出密碼也不是 KV 的鍵）：兩台代碼不同＝密碼不同、資料不互通。開同步的確認視窗也會顯示代碼與兩邊筆數。
+    - 測試：兩個瀏覽器環境共用一個假的 `/sync`，要能模擬「回覆遺失」「讀到舊資料」「寫入失敗」「不同密碼」，一致性太好的假服務測不出這些問題。
+    - 還沒解的：兩台在 1 分鐘內先後存檔時，KV 的延遲仍可能讓後存的蓋掉先存的（要改用 Durable Objects 才能根治，需使用者改 Cloudflare 設定）。
 
 ### 主要資料格式
 
