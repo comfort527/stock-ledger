@@ -1575,6 +1575,7 @@ let storageOk = true;
 let keepVers = null;
 // 沒有可用的資料（新裝置、資料壞掉或空白）而 seed.js 又沒載到：先不存檔（免得存下空帳本、之後只補一部分），等下載成功再載入
 let seedWait = false;
+let autoSaving = 0;   // >0＝網頁自己補資料的存檔（載入時的修正、自動補扣到期利息），不算使用者的修改
 const savedVers = () => window.LEDGER_SEED || !keepVers ? {txSeedVer: TX_SEED_VER, fundSeedVer: FUND_SEED_VER, stockTradesVer: STOCK_TRADES_VER, divSeedVer: DIV_SEED_VER, loanSeedVer: LOAN_SEED_VER, repaySeedVer: REPAY_SEED_VER, poolSeedVer: POOL_SEED_VER} : keepVers;
 // 個股交易：每筆拆成一買一賣，已經有一模一樣的紀錄就不重複加
 function addStockTrades() {
@@ -1608,7 +1609,8 @@ function addFundSeed() {
     used.add(t); if (!t.fund) t.fund = f === 'D' ? 'pledgeDiv' : 'pledge';
   }
 }
-function load() {
+function load() { autoSaving++; try { return loadInner(); } finally { autoSaving--; } }
+function loadInner() {
   let ok = true;
   try {
     const raw = localStorage.getItem(KEY);
@@ -1904,7 +1906,7 @@ function save() {
   if (lsSet(KEY, JSON.stringify({...dataExtra, version: 3, ...savedVers(), txs, divs, loans, repays, pools, savings, creditPaid}))) {
     // 存檔後通知同步／Telegram／秘書；load() 開頁時就可能存檔，那時後面的設定變數還沒宣告（memCfg 等），
     // 個別包起來，免得丟出錯誤讓 load() 誤以為資料壞了、改用內建資料
-    try { if (syncUserReady && !syncSt.applying) { syncSt.userSaved = true; if (syncMeta && !syncSt.auto && !syncMeta.edited) { syncMeta.edited = true; syncSaveMeta(); } } } catch (e) {}   // 開頁時 load() 自動修正的存檔不算
+    try { if (syncUserReady && !syncSt.applying) { syncSt.userSaved = true; if (syncMeta && !autoSaving && !syncMeta.edited) { syncMeta.edited = true; syncSaveMeta(); } } } catch (e) {}   // 開頁時 load() 自動修正的存檔不算
     try { if (typeof syncSchedule === 'function') syncSchedule(); } catch (e) {}
     try { if (typeof tgPushSoon === 'function') tgPushSoon(); } catch (e) {}
     try { if (typeof memSoon === 'function') memSoon(); } catch (e) { window.memPendingAtLoad = true; }   // 秘書還沒準備好：初始化後再傳
@@ -6342,6 +6344,24 @@ function renderSnapshots() {
     return `<div class="d-flex flex-wrap align-items-center gap-2 py-1 border-top"><span class="text-nowrap">${new Date(x.at).toLocaleString('zh-TW', {hour12: false})}</span><span class="text-secondary">${esc(x.reason)}・${n}</span><button class="btn btn-sm ms-auto" data-snap="${i}">還原這份</button></div>`; }).join('')
     : '<div class="text-secondary">還沒有備份點。雲端同步要蓋掉這台的資料前，會自動在這裡留一份。</div>';
 }
+function syncRedraw() {
+  renderAll(); if (view === 'pledge') renderPledge(); else if (view === 'credit') renderCredit(); else if (view === 'savings') renderSavings(); else if (view === 'retire') renderRetire();
+  renderSavTab();
+}
+// 同一台電腦開了兩個視窗（例如瀏覽器分頁＋安裝的 App）：它們共用同一份儲存，但各自記著自己畫面上的資料。
+// 另一個視窗存檔或同步後，這個視窗要跟著重新載入，不然它會拿自己手上的舊資料再存回去、蓋掉新的
+addEventListener('storage', e => {
+  if (e.storageArea !== localStorage) return;
+  if (e.key === SYNC_KEY) {
+    let m = null; try { m = JSON.parse(e.newValue || 'null'); } catch (err) {}
+    if (!m || !syncMeta || m.pass !== syncMeta.pass) syncSt.cryptoKey = null;
+    syncMeta = m; renderSyncStatus();
+  } else if (e.key === KEY && e.newValue) {
+    syncSt.applying = true;
+    try { load(); syncRedraw(); } finally { syncSt.applying = false; }
+    renderSyncStatus();
+  }
+});
 function applyCloudText(text, rec) {
   // 雲端那份完全沒有存款欄位、這台卻有存款：多半是別台裝置還開著舊版網頁、存檔時把存款洗掉了 → 保留這台的存款，套用後自動傳回雲端
   let use = text;
@@ -6355,8 +6375,7 @@ function applyCloudText(text, rec) {
     load();
     if (typeof memAfterPull === 'function') memAfterPull();
     syncMeta.lastAt = rec.updatedAt; syncMeta.lastHash = strHash(text); delete syncMeta.edited; delete syncMeta.pushing; syncSaveMeta();
-    renderAll(); if (view === 'pledge') renderPledge(); else if (view === 'credit') renderCredit(); else if (view === 'savings') renderSavings(); else if (view === 'retire') renderRetire();
-    renderSavTab();
+    syncRedraw();
   } finally { syncSt.applying = false; }
   // 新版網頁載入時可能補了資料，補完的版本再傳回雲端
   if (syncDirty()) syncSchedule(300);
@@ -6389,11 +6408,13 @@ $('#syncPull').addEventListener('click', async () => {
   finally { syncSt.busy = false; renderSyncStatus(); }
 });
 async function syncPush(force = false) {
+  // Cloudflare KV 同一份資料 1 秒只能寫 1 次：連續存好幾筆時，兩次上傳至少隔 1.2 秒
+  const gap = 1200 - (Date.now() - (syncSt.lastPut || 0)); if (gap > 0) await new Promise(r => setTimeout(r, gap));
   const text = localText(), sealed = await sealData(text), h = strHash(text);
   // 先記下「正在上傳哪一份」：手機常在上傳到一半被切到背景，雲端其實收到了、這台卻沒收到回覆。
   // 下次看到雲端那份就是這一份，就知道是自己傳的，不會誤以為別台改過而跳出「兩邊都有修改」
   syncMeta.pushing = [h, ...(Array.isArray(syncMeta.pushing) ? syncMeta.pushing : []).filter(x => x !== h)].slice(0, 4); syncSaveMeta();   // 留最近幾份：沒收到回覆後又改了一筆也認得出來
-  const r = await syncFetch('PUT', {...sealed, base: syncMeta.lastAt ?? null, force, device: deviceName()});
+  let r; try { r = await syncFetch('PUT', {...sealed, base: syncMeta.lastAt ?? null, force, device: deviceName()}); } finally { syncSt.lastPut = Date.now(); }
   if (r.status === 409) return 'conflict';
   if (r.status !== 200) throw new Error(syncErrText(r));
   syncMeta.lastAt = r.j.updatedAt; syncMeta.lastHash = h; delete syncMeta.pushing;
@@ -6441,7 +6462,7 @@ async function syncRun({interactive = false} = {}) {
       const text = await openData(rec);
       syncSt.cloudInfo = cloudInfo(text, rec);
       const th = strHash(text);
-      if (Array.isArray(syncMeta.pushing) && syncMeta.pushing.includes(th)) {   // 其實是這台上次傳的（當時沒收到回覆）
+      if (Array.isArray(syncMeta.pushing) && syncMeta.pushing.includes(th) && th !== strHash(localText())) {   // 其實是這台上次傳的（當時沒收到回覆）
         syncMeta.lastAt = rec.updatedAt; syncMeta.lastHash = th; delete syncMeta.pushing; if (!syncDirty()) delete syncMeta.edited; syncSaveMeta();
         continue;
       }
@@ -6552,12 +6573,12 @@ $('#syncForm').addEventListener('submit', async e => {
         applyCloudText(text, r.j); toast('已開啟雲端同步，資料已從雲端載入');
       } else if (await askConfirm(`要反過來，用這台的資料覆蓋雲端嗎？\n・這台：${localSide()}\n・雲端：${n}（${when}）\n\n雲端那份會被換掉，其他裝置下次打開也會變成這台的資料。不確定的話請按取消。`, '覆蓋雲端')) {
         snapshot('覆蓋雲端前，雲端的資料', text); await syncPush(true); toast('已開啟雲端同步，雲端已改成這台的資料');
-      } else { syncMeta = null; syncSt.cryptoKey = null; renderSyncStatus(); return; }
+      } else { syncMeta = null; syncSt.cryptoKey = null; syncSaveMeta(); renderSyncStatus(); return; }
     } else throw new Error(syncErrText(r));
     syncMeta.fp = fp;
     $('#syncPass').value = ''; syncSt.at = Date.now(); syncSt.err = ''; syncSt.conflict = false; syncSaveMeta(); renderSyncStatus();
   } catch (err) {
-    syncMeta = null; syncSt.cryptoKey = null;
+    syncMeta = null; syncSt.cryptoKey = null; syncSaveMeta();   // 上傳前已經把設定存進這台，失敗要清掉，不然重新整理後會變成「開了一半」
     $('#syncStatus').innerHTML = `<span class="text-danger">✕ ${esc(err.name === 'OperationError' ? '雲端資料解不開，同步密碼可能不對' : err.message || '開啟失敗')}</span>`;
   }
 });
@@ -6677,7 +6698,7 @@ setInterval(() => { if (document.visibilityState === 'visible') syncRun(); }, 2 
 addEventListener('pageshow', e => { if (e.persisted) syncCheck(); });   // 手機從「上一頁」回來、主畫面 App 被喚醒
 addEventListener('online', () => syncCheck());                          // 網路恢復
 // 網頁開著跨過預定繳息的日期：補扣借款與目前利息
-setInterval(() => { if (applyDueRepays()) { syncSt.auto = true; try { save(); } finally { syncSt.auto = false; } renderRemind(); if (view === 'pledge') renderPledge(); } }, 60 * 1000);
+setInterval(() => { if (applyDueRepays()) { autoSaving++; try { save(); } finally { autoSaving--; } renderRemind(); if (view === 'pledge') renderPledge(); } }, 60 * 1000);
 
 // ===== 啟動 =====
 const startupHashClean = !syncMeta || strHash(lsGet(KEY) || '') === syncMeta.lastHash;   // 載入前這台有沒有未同步的修改
@@ -6695,7 +6716,7 @@ $('#themeBtn').innerHTML = `<i class="ti ti-${document.documentElement.getAttrib
 rtApplyLink();
 showView(location.hash.slice(1));   // showView 會畫投資總覽（不用先 renderAll 再畫一次）
 renderSyncStatus();
-if (syncMeta && !startupHashClean && !syncMeta.edited) { syncMeta.edited = true; syncSaveMeta(); }   // 上次關掉前有還沒上傳的修改
+if (syncMeta && syncMeta.v !== 2) { if (!startupHashClean) syncMeta.edited = true; syncMeta.v = 2; syncSaveMeta(); }   // 舊版留下的設定沒有 edited：只在第一次用「內容和上次同步時不同」推斷
 if (syncMeta) syncCheck();
 syncUserReady = true;
 $('#priceApiInput').value = priceApi;

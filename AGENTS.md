@@ -41,11 +41,13 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
   - **2026/12 修「手機和電腦資料不一樣、有一邊不是最新」**（`syncRun()` 改寫，Worker 不用改）：
     - **先上傳再下載**：這台有修改（`syncDirty()`）且同步過（`lastAt` 有值）就直接 PUT；回 409 才 GET。手機切到背景前比較來得及傳完。
     - **上傳回覆遺失**：`syncPush()` 上傳前把那份的指紋記進 `syncMeta.pushing`（陣列，最多 4 份）；之後看到雲端那份的指紋在裡面，就知道是這台自己傳的，直接認領（更新 `lastAt`／`lastHash`），不當成衝突。
-    - **網頁自動補的不算「你改過」**：`syncMeta.edited`＝使用者自己存檔過、還沒上傳（`save()` 在 `syncUserReady` 之後、非 `syncSt.applying`、非 `syncSt.auto` 時設；上傳成功或套用雲端後清掉；開頁時儲存內容和 `lastHash` 不同也設）。每分鐘自動補扣到期利息的存檔包在 `syncSt.auto` 裡。雲端有別台的新資料時，`!syncDirty() || !syncMeta.edited` 就直接套用雲端，不問。（以前分頁開著跨過繳息日，這台會被當成「有修改」而跳衝突視窗。）
+    - **網頁自動補的不算「你改過」**：`syncMeta.edited`＝使用者自己存檔過、還沒上傳（`save()` 在 `syncUserReady` 之後、非 `syncSt.applying`、非 `autoSaving` 時設；上傳成功或套用雲端後清掉；舊版留下的設定沒有這個欄位，第一次開頁用「儲存內容和 `lastHash` 不同」推斷一次，之後 `syncMeta.v = 2`）。`load()` 裡的修正存檔和每分鐘自動補扣到期利息的存檔都包在 `autoSaving` 裡。雲端有別台的新資料時，`!syncDirty() || !syncMeta.edited` 就直接套用雲端，不問。（以前分頁開著跨過繳息日，這台會被當成「有修改」而跳衝突視窗。）
     - **真的兩邊都有修改**：背景同步不再突然跳視窗，改在**每一頁最上面**顯示紅色橫幅 `#syncAlert`（「現在處理」`#syncAlertBtn` → `syncRun({interactive:true})`），視窗並列兩邊筆數（`sideInfo()`／`localSide()`）。按「立即同步」才直接跳視窗。
     - **存不進這台就不能假裝成功**：`applyCloudText()` 用 `lsSetData()` 寫入，空間不夠先丟備份點再試，還是失敗就丟錯誤、**不更新 `lastAt`／`lastHash`**（以前照樣前進，這台會拿舊資料蓋掉雲端）。`snapshot()` 存完用 `lsRoom()` 確認還留得下一份資料的空間，不夠就少留幾份（iPhone 的 localStorage 比較小）。
     - **雲端延遲**（KV 各地最多慢約 1 分鐘，讀和「有沒有被別台改過」的檢查都可能是舊的）：開頁、切回分頁、`pageshow`（persisted）、`online` 走 `syncCheck()`＝立刻同步＋25 秒、70 秒後各再檢查一次；固定檢查由 5 分鐘改 2 分鐘。上傳回 409 但下載還是舊的那份時顯示「資料還在傳送中」，30 秒後自動再試（`syncSt.wait`）；其他錯誤 60 秒後再試。
     - **同步代碼** `#syncFp`（`syncMeta.fp`，同步 id 再雜湊後取 6 碼，看不出密碼也不是 KV 的鍵）：兩台代碼不同＝密碼不同、資料不互通。開同步的確認視窗也會顯示代碼與兩邊筆數。
+    - **同一台開兩個視窗**（分頁＋安裝的 App 共用 localStorage）：`storage` 事件收到另一個視窗存的資料或同步設定就 `load()`＋`syncRedraw()`、重讀 `syncMeta`，不然這個視窗會拿舊資料存回去。
+    - **上傳間隔**：KV 同一個鍵 1 秒只能寫 1 次，`syncPush()` 兩次 PUT 至少隔 1.2 秒（`syncSt.lastPut`）。開啟同步失敗或取消時要 `syncSaveMeta()` 清掉已存的設定。
     - 測試：兩個瀏覽器環境共用一個假的 `/sync`，要能模擬「回覆遺失」「讀到舊資料」「寫入失敗」「不同密碼」，一致性太好的假服務測不出這些問題。
     - 還沒解的：兩台在 1 分鐘內先後存檔時，KV 的延遲仍可能讓後存的蓋掉先存的（要改用 Durable Objects 才能根治，需使用者改 Cloudflare 設定）。
 
