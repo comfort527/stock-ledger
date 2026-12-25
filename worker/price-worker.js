@@ -228,7 +228,7 @@ async function syncD1(db, kv, id, body, ctx) {
     let old = null; try { old = JSON.parse(await kv.get(key) || 'null'); } catch (e) {}
     if (old && typeof old.ct === 'string' && old.updatedAt > 0) {
       const {updatedAt, ...rest} = old;
-      await db.prepare('INSERT OR IGNORE INTO ledger (id, updatedAt, body) VALUES (?, ?, ?)').bind(id, updatedAt, JSON.stringify(rest)).run();
+      await db.prepare('INSERT OR IGNORE INTO ledger (id, updatedAt, body) VALUES (?, CAST(? AS INTEGER), ?)').bind(id, updatedAt, JSON.stringify(rest)).run();
       row = await read();
     }
   }
@@ -239,12 +239,12 @@ async function syncD1(db, kv, id, body, ctx) {
   const now = Date.now();
   let done;
   if (body.force || !row) {
-    done = await db.prepare('INSERT INTO ledger (id, updatedAt, body) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET updatedAt = MAX(excluded.updatedAt, ledger.updatedAt + 1), body = excluded.body RETURNING updatedAt').bind(id, now, rest).first();
+    done = await db.prepare('INSERT INTO ledger (id, updatedAt, body) VALUES (?1, CAST(?2 AS INTEGER), ?3) ON CONFLICT(id) DO UPDATE SET updatedAt = MAX(CAST(excluded.updatedAt AS INTEGER), ledger.updatedAt + 1), body = excluded.body RETURNING updatedAt').bind(id, now, rest).first();
   } else {
     const base = Number(body.base);
     if (!Number.isFinite(base)) return json({error: 'conflict', updatedAt: row.updatedAt}, 409);
     // 時間一定比上一版大（兩台時鐘、同一毫秒都不會撞）
-    done = await db.prepare('UPDATE ledger SET updatedAt = MAX(?2, updatedAt + 1), body = ?3 WHERE id = ?1 AND updatedAt = ?4 RETURNING updatedAt').bind(id, now, rest, base).first();
+    done = await db.prepare('UPDATE ledger SET updatedAt = MAX(CAST(?2 AS INTEGER), updatedAt + 1), body = ?3 WHERE id = ?1 AND updatedAt = CAST(?4 AS INTEGER) RETURNING updatedAt').bind(id, now, rest, base).first();
     if (!done) { const cur = await read(); return json({error: 'conflict', updatedAt: cur ? cur.updatedAt : null}, 409); }
   }
   // KV 留一份備份（之後萬一把 D1 拿掉，還有最近的資料）；失敗不影響這次存檔

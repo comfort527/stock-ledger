@@ -6463,12 +6463,12 @@ async function syncRun({interactive = false} = {}) {
       // ・舊式儲存（KV）：多半只是這個地點還沒更新到（最多約 1 分鐘），不能拿它蓋掉這台，等一下再試
       // ・即時資料庫（D1）不會讀到舊的，或舊式連續好幾次都一樣：雲端真的是比較舊的一份（例如搬家時搬到舊的）→ 這台的比較新，傳上去
       if (syncMeta.lastAt != null && rec.updatedAt < syncMeta.lastAt) {
-        if (rec.s !== 'd1' && (syncSt.staleN = (syncSt.staleN || 0) + 1) <= 4) break;
+        if (rec.s !== 'd1' && Date.now() - (syncSt.staleAt = syncSt.staleAt || Date.now()) < 180000) break;   // 看時間不看次數：KV 最多慢約 1 分鐘，連續 3 分鐘都比較舊才認定
         try { snapshot('雲端那份比這台舊，換成這台的資料前，雲端的資料', await openData(rec)); } catch (e) {}
-        syncSt.staleN = 0; if ((await syncPush(true)) === 'ok') { syncSt.cloudInfo = sameInfo(syncMeta.lastAt); done = true; }
+        syncSt.staleAt = 0; if ((await syncPush(true)) === 'ok') { syncSt.cloudInfo = sameInfo(syncMeta.lastAt); done = true; }
         continue;
       }
-      syncSt.staleN = 0;
+      syncSt.staleAt = 0;
       // 雲端那份和這台上次同步的不一樣
       const text = await openData(rec);
       syncSt.cloudInfo = cloudInfo(text, rec);
