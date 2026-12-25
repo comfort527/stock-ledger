@@ -6550,7 +6550,7 @@ function renderSyncStatus() {
   $('#syncFp').classList.toggle('d-none', !fp);
   if (fp) $('#syncFp').innerHTML = `同步代碼：<b class="text-body">${esc(fp)}</b>　手機和電腦這裡的代碼要一樣；不一樣代表兩台的同步密碼不同，資料不會互通。`
     + (syncSt.store === 'd1' ? '<br>雲端儲存：<b class="text-success">即時資料庫</b>（一台存檔，另一台馬上讀得到，不會互相蓋掉）'
-      : syncSt.store === 'kv' ? '<br>雲端儲存：<b class="text-warning">舊式</b>（各地最多慢 1 分鐘；兩台在 1 分鐘內先後存檔可能互蓋。更新股價服務並綁定 D1 資料庫後會變成「即時資料庫」）' : '');
+      : '');   // 沒綁 D1（舊式 KV）時不顯示：使用者 2026/12 決定不做 D1 變更，不用一直提醒
   // 需要你處理的狀況（兩邊都有修改、這台存不下）：每一頁最上面都顯示，不會只躲在設定頁
   const alertOn = on && !syncSt.busy && (syncSt.conflict || /儲存空間不夠/.test(syncSt.err));
   $('#syncAlert').classList.toggle('d-none', !alertOn); $('#syncAlert').classList.toggle('d-flex', alertOn);

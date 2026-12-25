@@ -52,7 +52,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
     - **根治「1 分鐘內先後存檔互蓋」＝同步資料改存 D1**（2026/12 使用者要求）：Worker 有綁 D1（變數名稱 `LEDGER_DB`，資料庫 `stock-ledger-sync`，APAC，沒開 read replication，表 `ledger(id, updatedAt, body)`）就走 `syncD1()`，沒綁照舊用 KV。
       - D1 讀寫都到同一個主資料庫，寫完馬上讀得到；「雲端還是我上次看到的那版才准寫」用一句 `UPDATE … WHERE id=? AND updatedAt=?`（`RETURNING` 沒回東西就 409），中間不會被插隊。`updatedAt = MAX(現在, 舊值+1)` 保證遞增（時間參數一律 `CAST(? AS INTEGER)`：SQLite 的 `MAX` 遇到文字會比錯）。
       - **搬家**：D1 沒有這份、KV 有 → `INSERT OR IGNORE` 原樣搬過來，`updatedAt` 不變，裝置不會以為被別台改過。每次 D1 寫入後用 `ctx.waitUntil` 在 KV 留一份備份。
-      - 回應多一個 `"s":"d1"`，網頁記在 `syncSt.store`（`d1`／`kv`），設定頁 `#syncFp` 下面顯示「雲端儲存：即時資料庫／舊式」。`/sync` 回 `{ok, kv, db}`。
+      - 回應多一個 `"s":"d1"`，網頁記在 `syncSt.store`（`d1`／`kv`），設定頁 `#syncFp` 下面只在 D1 模式顯示「雲端儲存：即時資料庫」。**使用者 2026/12 決定不做 D1 變更**（沒綁 `LEDGER_DB`、線上 Worker 沒更新），目前仍是 KV 模式；程式保留但不要再提醒或要求使用者去綁。`/sync` 回 `{ok, kv, db}`。
       - **雲端那份比這台同步過的還舊**（`rec.updatedAt < syncMeta.lastAt`）：以前會直接套用、讓這台倒退。現在 KV 模式當成「這個地點還沒更新到」，不套用、30 秒後再試（`syncSt.staleAt`，連續 3 分鐘都比較舊才認定雲端真的比較舊）；D1 模式或超過時間 → 這台的比較新，先把雲端那份存備份點再強制上傳。
       - 兩台同一瞬間存檔：只有一台成功，另一台收到 409 → 顯示紅色橫幅讓使用者選（不會無聲蓋掉）。**還是整份二選一，沒有逐筆合併**。
       - D1 一個欄位上限 2 MB（`MAX_D1_BYTES` 190 萬字；目前加密後約 16 萬字）。
