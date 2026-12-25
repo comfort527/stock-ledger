@@ -6304,13 +6304,14 @@ async function syncFetch(method, body) {
     const res = await fetch(syncUrl(), {method, cache: 'no-store', signal: ctrl.signal,
       ...(body ? {headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)} : {})});
     const j = await res.json().catch(() => null);
+    if (res.status === 200 && j) syncSt.store = j.s === 'd1' ? 'd1' : 'kv';   // 股價服務用哪一種方式存：d1＝即時一致的資料庫、kv＝舊式（各地最多慢 1 分鐘）
     return {status: res.status, j};
   } catch (e) {
     throw new Error(e.name === 'AbortError' ? '連線逾時' : '連不到股價服務');
   } finally { clearTimeout(timer); }
 }
 function syncErrText(r) {
-  if (r.status === 501) return '股價服務還沒綁定 KV，請照說明在 Cloudflare 設定（變數名稱 LEDGER）。';
+  if (r.status === 501) return '股價服務還沒綁定儲存空間，請照說明在 Cloudflare 設定（KV 變數名稱 LEDGER，或 D1 變數名稱 LEDGER_DB）。';
   if (r.status === 404 && !(r.j && r.j.error === 'not found')) return '股價服務還是舊版，還不支援雲端同步，請更新 Worker 程式。';
   return (r.j && r.j.error) || `同步失敗（HTTP ${r.status}）`;
 }
@@ -6458,6 +6459,16 @@ async function syncRun({interactive = false} = {}) {
         if ((await syncPush()) === 'ok') done = true;
         continue;
       }
+      // 雲端那份比這台同步過的還舊：
+      // ・舊式儲存（KV）：多半只是這個地點還沒更新到（最多約 1 分鐘），不能拿它蓋掉這台，等一下再試
+      // ・即時資料庫（D1）不會讀到舊的，或舊式連續好幾次都一樣：雲端真的是比較舊的一份（例如搬家時搬到舊的）→ 這台的比較新，傳上去
+      if (syncMeta.lastAt != null && rec.updatedAt < syncMeta.lastAt) {
+        if (rec.s !== 'd1' && (syncSt.staleN = (syncSt.staleN || 0) + 1) <= 4) break;
+        try { snapshot('雲端那份比這台舊，換成這台的資料前，雲端的資料', await openData(rec)); } catch (e) {}
+        syncSt.staleN = 0; if ((await syncPush(true)) === 'ok') { syncSt.cloudInfo = sameInfo(syncMeta.lastAt); done = true; }
+        continue;
+      }
+      syncSt.staleN = 0;
       // 雲端那份和這台上次同步的不一樣
       const text = await openData(rec);
       syncSt.cloudInfo = cloudInfo(text, rec);
@@ -6537,7 +6548,9 @@ function renderSyncStatus() {
   $('#syncBadge').title = $('#syncStatus').textContent || '雲端同步';
   const fp = on && syncMeta.fp;
   $('#syncFp').classList.toggle('d-none', !fp);
-  if (fp) $('#syncFp').innerHTML = `同步代碼：<b class="text-body">${esc(fp)}</b>　手機和電腦這裡的代碼要一樣；不一樣代表兩台的同步密碼不同，資料不會互通。`;
+  if (fp) $('#syncFp').innerHTML = `同步代碼：<b class="text-body">${esc(fp)}</b>　手機和電腦這裡的代碼要一樣；不一樣代表兩台的同步密碼不同，資料不會互通。`
+    + (syncSt.store === 'd1' ? '<br>雲端儲存：<b class="text-success">即時資料庫</b>（一台存檔，另一台馬上讀得到，不會互相蓋掉）'
+      : syncSt.store === 'kv' ? '<br>雲端儲存：<b class="text-warning">舊式</b>（各地最多慢 1 分鐘；兩台在 1 分鐘內先後存檔可能互蓋。更新股價服務並綁定 D1 資料庫後會變成「即時資料庫」）' : '');
   // 需要你處理的狀況（兩邊都有修改、這台存不下）：每一頁最上面都顯示，不會只躲在設定頁
   const alertOn = on && !syncSt.busy && (syncSt.conflict || /儲存空間不夠/.test(syncSt.err));
   $('#syncAlert').classList.toggle('d-none', !alertOn); $('#syncAlert').classList.toggle('d-flex', alertOn);

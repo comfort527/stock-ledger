@@ -49,7 +49,14 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
     - **同一台開兩個視窗**（分頁＋安裝的 App 共用 localStorage）：`storage` 事件收到另一個視窗存的資料或同步設定就 `load()`＋`syncRedraw()`、重讀 `syncMeta`，不然這個視窗會拿舊資料存回去。
     - **上傳間隔**：KV 同一個鍵 1 秒只能寫 1 次，`syncPush()` 兩次 PUT 至少隔 1.2 秒（`syncSt.lastPut`）。開啟同步失敗或取消時要 `syncSaveMeta()` 清掉已存的設定。
     - 測試：兩個瀏覽器環境共用一個假的 `/sync`，要能模擬「回覆遺失」「讀到舊資料」「寫入失敗」「不同密碼」，一致性太好的假服務測不出這些問題。
-    - 還沒解的：兩台在 1 分鐘內先後存檔時，KV 的延遲仍可能讓後存的蓋掉先存的（要改用 Durable Objects 才能根治，需使用者改 Cloudflare 設定）。
+    - **根治「1 分鐘內先後存檔互蓋」＝同步資料改存 D1**（2026/12 使用者要求）：Worker 有綁 D1（變數名稱 `LEDGER_DB`，資料庫 `stock-ledger-sync`，APAC，沒開 read replication，表 `ledger(id, updatedAt, body)`）就走 `syncD1()`，沒綁照舊用 KV。
+      - D1 讀寫都到同一個主資料庫，寫完馬上讀得到；「雲端還是我上次看到的那版才准寫」用一句 `UPDATE … WHERE id=? AND updatedAt=?`（`RETURNING` 沒回東西就 409），中間不會被插隊。`updatedAt = MAX(現在, 舊值+1)` 保證遞增。
+      - **搬家**：D1 沒有這份、KV 有 → `INSERT OR IGNORE` 原樣搬過來，`updatedAt` 不變，裝置不會以為被別台改過。每次 D1 寫入後用 `ctx.waitUntil` 在 KV 留一份備份。
+      - 回應多一個 `"s":"d1"`，網頁記在 `syncSt.store`（`d1`／`kv`），設定頁 `#syncFp` 下面顯示「雲端儲存：即時資料庫／舊式」。`/sync` 回 `{ok, kv, db}`。
+      - **雲端那份比這台同步過的還舊**（`rec.updatedAt < syncMeta.lastAt`）：以前會直接套用、讓這台倒退。現在 KV 模式當成「這個地點還沒更新到」，不套用、30 秒後再試（`syncSt.staleN`，連續超過 4 次才認定雲端真的比較舊）；D1 模式或超過次數 → 這台的比較新，先把雲端那份存備份點再強制上傳。
+      - 兩台同一瞬間存檔：只有一台成功，另一台收到 409 → 顯示紅色橫幅讓使用者選（不會無聲蓋掉）。**還是整份二選一，沒有逐筆合併**。
+      - D1 一個欄位上限 2 MB（`MAX_D1_BYTES` 190 萬字；目前加密後約 16 萬字）。
+      - 測試：`miniflare@4` 載入 `worker/price-worker.js`（用 `script:` 傳內容，`scriptPath` 指到工作目錄外會失敗），KV 模式→`setOptions` 加 D1 測搬家、20 個同時搶寫只成功 1 個；端到端把頁面的 `/sync` 請求轉給 miniflare。
 
 ### 主要資料格式
 
@@ -156,7 +163,7 @@ manifest-app.webmanifest                  電腦版用的清單（display: stand
 - 改程式時用小步驟、保留現有寫法與中文註解風格。
 - 測試方式：用 Playwright 開 `index.html`（`file://`），分別用 1280 和 390 寬度檢查：沒有 `pageerror`、`document.documentElement.scrollWidth` 等於視窗寬度、關鍵文字正確。測試腳本和截圖放在暫存資料夾，**不要放進 repo**。
 - **抓股價分批**（2026/12 修）：Worker `?s=` 一次最多 30 檔（`MAX_SYMBOLS`），`refreshQuotes()` 把 `quoteSymbols()` 每 30 檔切一批同時查再合併（某一批失敗只要有一批成功就照常更新）。以前一次送全部，補進個股持股後超過 30 檔，後面 7 檔被截掉，首頁顯示「7 檔還沒抓到股價」（K 線是一檔一檔抓，所以看得到）。
-- 股價、K 線、同步、Telegram 通知都經過 Worker。修改 `worker/price-worker.js` 後，要請使用者把整份程式貼到 Cloudflare 的 `stock-price` → Edit code → Deploy（KV 綁定變數名稱是 `LEDGER`）。
+- 股價、K 線、同步、Telegram 通知都經過 Worker。修改 `worker/price-worker.js` 後，要請使用者把整份程式貼到 Cloudflare 的 `stock-price` → Edit code → Deploy（KV 綁定變數名稱是 `LEDGER`；D1 綁定變數名稱是 `LEDGER_DB`，在 Worker 的 Bindings → Add binding → D1 database 加）。**貼之前先確認線上版沒有 repo 沒有的功能**（2026/12 時線上還留著已移除的 `/chat`）。
 - 改完：commit（訊息用繁體中文說明改了什麼）→ `git push origin main`。
 - 測試內建資料載入：全新（會載 seed.js）、已有目前版本的資料（**不能**有 seed.js 的請求）、版本號調小（會載並補上）、擋掉 seed.js（版本號不能被改成最新）、新裝置第一次打開就擋掉 seed.js 再放行（不能存下空帳本，放行後要自動補齊 4,763 筆買賣、含 00878）、按「還原」、資料損壞。
 

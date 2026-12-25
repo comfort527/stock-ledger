@@ -5,6 +5,8 @@
 //
 // 雲端同步：/sync/<64 碼 id>（GET 讀、PUT 寫），資料在瀏覽器就先加密，這裡只存看不懂的密文。
 //   需要在 Cloudflare 幫這個 Worker 綁一個 KV，變數名稱叫 LEDGER；/sync 可以檢查有沒有綁好。
+//   再綁一個 D1 資料庫（變數名稱 LEDGER_DB，資料庫 stock-ledger-sync）：同步資料改存 D1，讀寫即時一致，
+//   兩台裝置前後幾秒存檔也不會互相蓋掉（KV 各地最多慢 1 分鐘）。沒綁 D1 時照舊用 KV。
 //
 // 加權指數：代號用 TWII（即時報價 ?s=TWII、日 K 線 ?k=TWII）
 // 美國 VIX 恐慌指數：代號用 VIX（?s=VIX、?k=VIX，資料來自 Yahoo 的 ^VIX，美股交易時間更新）
@@ -32,10 +34,10 @@ const UA = 'Mozilla/5.0 (stock-ledger price proxy)';
 const MIS = 'https://mis.twse.com.tw/stock';
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === 'OPTIONS') return new Response(null, {headers: cors()});
     const url = new URL(request.url);
-    if (url.pathname === '/sync' || url.pathname.startsWith('/sync/')) return sync(request, url, env);
+    if (url.pathname === '/sync' || url.pathname.startsWith('/sync/')) return sync(request, url, env, ctx);
     if (url.pathname === '/notify') return notify(request, env);
     if (url.searchParams.has('k')) return kline(url);
     const symbols = [...new Set((url.searchParams.get('s') || '').toUpperCase().split(',')
@@ -182,31 +184,72 @@ function withCors(res) { const r = new Response(res.body, res); for (const [k, v
 
 // ---- 雲端同步（KV）----
 const MAX_SYNC_BYTES = 10 * 1024 * 1024;
-async function sync(request, url, env) {
-  const kv = env && env.LEDGER;
-  if (url.pathname === '/sync') return json({ok: true, kv: !!kv});
-  if (!kv) return json({error: '股價服務還沒綁定 KV（變數名稱要叫 LEDGER）'}, 501);
+async function sync(request, url, env, ctx) {
+  const kv = env && env.LEDGER, db = env && env.LEDGER_DB;
+  if (url.pathname === '/sync') return json({ok: true, kv: !!kv, db: !!db});
+  if (!kv && !db) return json({error: '股價服務還沒綁定 KV（變數名稱要叫 LEDGER）'}, 501);
   const id = url.pathname.slice(6);
   if (!/^[0-9a-f]{64}$/.test(id)) return json({error: 'id 格式不對'}, 400);
+  if (request.method !== 'GET' && request.method !== 'PUT') return json({error: '只支援 GET、PUT'}, 405);
+  let body = null;
+  if (request.method === 'PUT') {
+    const text = await request.text();
+    if (text.length > (db ? MAX_D1_BYTES : MAX_SYNC_BYTES)) return json({error: '資料太大'}, 413);
+    try { body = JSON.parse(text); } catch (e) { return json({error: '格式不對'}, 400); }
+    if (typeof body.ct !== 'string' || typeof body.iv !== 'string') return json({error: '缺少加密資料'}, 400);
+  }
+  if (db) {
+    try { return await syncD1(db, kv, id, body, ctx); }
+    catch (e) { return json({error: '雲端資料庫暫時有問題：' + (e && e.message || e)}, 503); }
+  }
   const key = 'ledger:' + id;
-  if (request.method === 'GET') {
+  if (!body) {
     const cur = await kv.get(key);
     return cur ? new Response(cur, {headers: {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors()}}) : json({error: 'not found'}, 404);
   }
-  if (request.method === 'PUT') {
-    const text = await request.text();
-    if (text.length > MAX_SYNC_BYTES) return json({error: '資料太大'}, 413);
-    let body;
-    try { body = JSON.parse(text); } catch (e) { return json({error: '格式不對'}, 400); }
-    if (typeof body.ct !== 'string' || typeof body.iv !== 'string') return json({error: '缺少加密資料'}, 400);
-    const curText = await kv.get(key), cur = curText ? JSON.parse(curText) : null;
-    // 別台裝置已經先更新過：回 409，讓網頁先拿新的再決定
-    if (cur && !body.force && body.base !== cur.updatedAt) return json({error: 'conflict', updatedAt: cur.updatedAt}, 409);
-    const rec = {v: 1, updatedAt: Date.now(), device: String(body.device || '').slice(0, 40), z: body.z ? 1 : 0, iv: body.iv, ct: body.ct};
-    await kv.put(key, JSON.stringify(rec));
-    return json({updatedAt: rec.updatedAt});
+  const curText = await kv.get(key), cur = curText ? JSON.parse(curText) : null;
+  // 別台裝置已經先更新過：回 409，讓網頁先拿新的再決定
+  if (cur && !body.force && body.base !== cur.updatedAt) return json({error: 'conflict', updatedAt: cur.updatedAt}, 409);
+  const rec = {v: 1, updatedAt: Date.now(), device: String(body.device || '').slice(0, 40), z: body.z ? 1 : 0, iv: body.iv, ct: body.ct};
+  await kv.put(key, JSON.stringify(rec));
+  return json({updatedAt: rec.updatedAt});
+}
+// D1 版：一份帳本一列（id、updatedAt、其餘欄位的 JSON）。D1 的讀寫都到同一個主資料庫，馬上讀得到剛寫的；
+// 「雲端還是我上次看到的那一版才准寫」用一句 UPDATE … WHERE updatedAt = ? 完成，中間不會被別台插隊
+const MAX_D1_BYTES = 1900000;   // D1 一個欄位最多 2 MB
+let d1Ready = false;
+async function syncD1(db, kv, id, body, ctx) {
+  if (!d1Ready) { await db.prepare('CREATE TABLE IF NOT EXISTS ledger (id TEXT PRIMARY KEY, updatedAt INTEGER NOT NULL, body TEXT NOT NULL)').run(); d1Ready = true; }
+  const key = 'ledger:' + id;
+  const read = () => db.prepare('SELECT updatedAt, body FROM ledger WHERE id = ?').bind(id).first();
+  let row = await read();
+  // 搬家：D1 還沒有這份、KV 有 → 原樣搬過來（時間照舊，裝置不會以為被別台改過；兩台同時搬也只會成功一次）
+  if (!row && kv) {
+    let old = null; try { old = JSON.parse(await kv.get(key) || 'null'); } catch (e) {}
+    if (old && typeof old.ct === 'string' && old.updatedAt > 0) {
+      const {updatedAt, ...rest} = old;
+      await db.prepare('INSERT OR IGNORE INTO ledger (id, updatedAt, body) VALUES (?, ?, ?)').bind(id, updatedAt, JSON.stringify(rest)).run();
+      row = await read();
+    }
   }
-  return json({error: '只支援 GET、PUT'}, 405);
+  const out = (updatedAt, restJson) => `{"updatedAt":${updatedAt},"s":"d1",${restJson.slice(1)}`;
+  const hdr = {'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', ...cors()};
+  if (!body) return row ? new Response(out(row.updatedAt, row.body), {headers: hdr}) : json({error: 'not found'}, 404);
+  const rest = JSON.stringify({v: 1, device: String(body.device || '').slice(0, 40), z: body.z ? 1 : 0, iv: body.iv, ct: body.ct});
+  const now = Date.now();
+  let done;
+  if (body.force || !row) {
+    done = await db.prepare('INSERT INTO ledger (id, updatedAt, body) VALUES (?1, ?2, ?3) ON CONFLICT(id) DO UPDATE SET updatedAt = MAX(excluded.updatedAt, ledger.updatedAt + 1), body = excluded.body RETURNING updatedAt').bind(id, now, rest).first();
+  } else {
+    const base = Number(body.base);
+    if (!Number.isFinite(base)) return json({error: 'conflict', updatedAt: row.updatedAt}, 409);
+    // 時間一定比上一版大（兩台時鐘、同一毫秒都不會撞）
+    done = await db.prepare('UPDATE ledger SET updatedAt = MAX(?2, updatedAt + 1), body = ?3 WHERE id = ?1 AND updatedAt = ?4 RETURNING updatedAt').bind(id, now, rest, base).first();
+    if (!done) { const cur = await read(); return json({error: 'conflict', updatedAt: cur ? cur.updatedAt : null}, 409); }
+  }
+  // KV 留一份備份（之後萬一把 D1 拿掉，還有最近的資料）；失敗不影響這次存檔
+  if (kv && ctx) ctx.waitUntil(kv.put(key, out(done.updatedAt, rest).replace('"s":"d1",', '')).catch(() => {}));
+  return json({updatedAt: done.updatedAt, s: 'd1'});
 }
 
 // ---- Telegram 進場訊號通知 ----
